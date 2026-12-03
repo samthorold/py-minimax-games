@@ -13,12 +13,19 @@ from minimax_games.games.star_realms.action import (
     Choose,
     EndTurn,
     PlayCard,
+    Recycle,
     ScrapHandCard,
     UseAlly,
+    UseBase,
 )
 from minimax_games.games.star_realms.card import Card
 from minimax_games.games.star_realms.catalogue import CATALOGUE, SCOUT, VIPER
-from minimax_games.games.star_realms.effect import Authority, Combat, Trade
+from minimax_games.games.star_realms.effect import (
+    Authority,
+    Combat,
+    DiscardThenDraw,
+    Trade,
+)
 from minimax_games.games.star_realms.state import GameState, PlayerState
 
 
@@ -322,6 +329,7 @@ FLEET_HQ = CATALOGUE["Fleet HQ"]  # base: all your ships gain 1 combat
 BRAIN_WORLD = CATALOGUE["Brain World"]  # outpost: scrap up to 2, draw as many
 MECH_WORLD = CATALOGUE["Mech World"]  # outpost: an ally for every faction
 STEALTH_NEEDLE = CATALOGUE["Stealth Needle"]  # copy another ship played this turn
+RECYCLING_STATION = CATALOGUE["Recycling Station"]  # outpost: 1 trade or recycle 2
 
 
 def small(
@@ -441,6 +449,19 @@ SMALL_STATES = {
         bases=(BRAIN_WORLD,),
         in_play=(SHUTTLE, CUTTER),
     ),
+    # Recycling Station in hand, which could discard the ships to draw, beside
+    # a base in play used automatically, around a buy.
+    "recycling in hand": small(
+        hand=(RECYCLING_STATION, SCOUT, VIPER),
+        deck=(CORVETTE, SCOUT),
+        bases=(SPACE_STATION,),
+    ),
+    # Recycling Station in play, unused, beside a base used automatically.
+    "recycling in play": small(
+        hand=(SCOUT, VIPER),
+        deck=(CORVETTE, SCOUT),
+        bases=(RECYCLING_STATION, SPACE_STATION),
+    ),
 }
 
 
@@ -474,6 +495,17 @@ def test_the_outcome_check_catches_playing_ships_that_could_be_scrapped_from_han
     state = SMALL_STATES[name]
     manual = outcomes(state, rules.apply)
     monkeypatch.setattr(rules, "_hand_scrap_ahead", lambda state, card: False)
+    auto = outcomes(rules.auto_play(state), automated)
+    assert not dominated(manual, auto)
+
+
+@pytest.mark.parametrize("name", ["recycling in hand", "recycling in play"])
+def test_the_outcome_check_catches_playing_ships_recycling_station_could_discard(
+    name: str, monkeypatch: pytest.MonkeyPatch
+):
+    state = SMALL_STATES[name]
+    manual = outcomes(state, rules.apply)
+    monkeypatch.setattr(rules, "_hand_discard_ahead", lambda state: False)
     auto = outcomes(rules.auto_play(state), automated)
     assert not dominated(manual, auto)
 
@@ -587,6 +619,28 @@ def test_ships_wait_in_hand_while_fleet_hq_could_be_played_first():
     # In play, it doesn't keep them waiting.
     state = with_bases(with_hand(rules.new_game(seed=1), SCOUT, VIPER), FLEET_HQ)
     assert rules.auto_play(state).combat == 3
+
+
+def test_ships_wait_in_hand_while_recycling_station_could_discard_them():
+    # In hand: the station can be played and its discard used on them.
+    state = with_hand(rules.new_game(seed=1), SCOUT, VIPER, RECYCLING_STATION)
+    after = rules.auto_play(state)
+    assert after.players[0].hand == (SCOUT, VIPER, RECYCLING_STATION)
+    assert PlayCard(SCOUT) in rules.legal_actions(after)
+    after = rules.advance(after, PlayCard(RECYCLING_STATION))
+    after = rules.advance(after, Choose(RECYCLING_STATION, (DiscardThenDraw(2),)))
+    after = rules.advance(after, Recycle((SCOUT, VIPER)))
+    assert SCOUT in after.players[0].discard and VIPER in after.players[0].discard
+    # In play and unused, the same; once chosen for trade, they are played.
+    state = with_bases(
+        with_hand(rules.new_game(seed=1), SCOUT, VIPER), RECYCLING_STATION
+    )
+    after = rules.auto_play(state)
+    assert after.players[0].hand == (SCOUT, VIPER)
+    after = rules.advance(after, UseBase(RECYCLING_STATION))
+    after = rules.advance(after, Choose(RECYCLING_STATION, (Trade(1),)))
+    assert after.players[0].hand == ()
+    assert (after.trade, after.combat) == (2, 1)
 
 
 def test_ships_wait_in_hand_while_brain_world_could_scrap_them():

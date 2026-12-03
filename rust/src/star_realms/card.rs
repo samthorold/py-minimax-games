@@ -248,6 +248,34 @@ impl Effect {
         }
     }
 
+    /// Whether the effect discards from hand to draw as many, on its own or
+    /// as an option of an "or" choice (`rules._discards_hand`).
+    pub fn discards_hand(self) -> bool {
+        match self {
+            Effect::DiscardThenDraw(_) => true,
+            Effect::Choice(options) => options
+                .iter()
+                .any(|option| option.iter().any(|e| e.discards_hand())),
+            Effect::Trade(_)
+            | Effect::Combat(_)
+            | Effect::Authority(_)
+            | Effect::Draw(_)
+            | Effect::OpponentDiscards(_)
+            | Effect::ScrapHandOrDiscard(_)
+            | Effect::DestroyBase
+            | Effect::ScrapTradeRow(_)
+            | Effect::NextShipOnTop
+            | Effect::AcquireShipFreeOnTop
+            | Effect::DrawIfBases { .. }
+            | Effect::DrawPerFactionCard
+            | Effect::ScrapThenDraw(_)
+            | Effect::ScrapFromHand
+            | Effect::CopyShip
+            | Effect::ShipsGainCombat(_)
+            | Effect::AllyForAllFactions => false,
+        }
+    }
+
     /// Whether the effect works while its base is in play, without being
     /// used (`rules._ALWAYS_ON`).
     pub fn always_on(self) -> bool {
