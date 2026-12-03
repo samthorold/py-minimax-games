@@ -612,7 +612,9 @@ def automatic(state: GameState, action: Action) -> bool:
       buys, and a `DestroyBase` with no base to target or a
       `ScrapTradeRow` with an empty row is lost either way),
       unless something could scrap it from hand this turn instead
-      (`_hand_scrap_ahead`). A ship in hand and a ship in play both go to
+      (`_hand_scrap_ahead`), or discard it from hand to draw (Recycling
+      Station in hand, or in play with its primary unused:
+      `_hand_discard_ahead`). A ship in hand and a ship in play both go to
       the discard pile at the end of the turn; in play it only adds options
       (ally abilities, scrapping).
     - `UseAlly` whose ally effects are pure gain, and `UseBase` whose primary
@@ -650,15 +652,19 @@ def automatic(state: GameState, action: Action) -> bool:
     World and Fleet HQ have nothing to use once played.
 
     This is sound for every base-set effect, with accepted gaps: a draw may
-    bring a card that scraps from hand (or a base, for Embassy Yacht, or a
-    Fleet HQ), and a ship already played can't be scrapped by it (or
-    can't use it). Every new effect or action must revisit it.
+    bring a card that scraps or discards from hand (or a base, for Embassy
+    Yacht, or a Fleet HQ), and a ship already played can't be scrapped or
+    discarded by it (or can't use it). Every new effect or action must revisit it.
     """
     match action:
         case PlayCard(card):
             if not _pure_gain_ship(card) and not _cannot_draw(state, card):
                 return False
-            return not _bonus_ahead(state) and not _hand_scrap_ahead(state, card)
+            return (
+                not _bonus_ahead(state)
+                and not _hand_scrap_ahead(state, card)
+                and not _hand_discard_ahead(state)
+            )
         case UseAlly(card):
             return _pure_gain_ally(card)
         case UseBase(card):
@@ -753,6 +759,51 @@ def _hand_scrap_ahead(state: GameState, card: Card) -> bool:
                 for ship in player.in_play
             )
     return False
+
+
+def _discards_hand(effects: tuple[Effect, ...]) -> bool:
+    """Whether `effects` include discarding cards from hand to draw as many
+    (`DiscardThenDraw`), on their own or as an option of an "or" choice."""
+    return any(
+        isinstance(e, DiscardThenDraw)
+        or (isinstance(e, Choice) and any(map(_discards_hand, e.options)))
+        for e in effects
+    )
+
+
+@functools.cache
+def _primary_discards_hand(card: Card) -> bool:
+    """Whether `card`'s primary ability may discard from hand (cached)."""
+    return _discards_hand(card.primary)
+
+
+@functools.cache
+def _ally_discards_hand(card: Card) -> bool:
+    """Whether `card`'s ally ability may discard from hand (cached)."""
+    return _discards_hand(card.ally)
+
+
+def _hand_discard_ahead(state: GameState) -> bool:
+    """Whether the current player could discard a ship in hand to draw this
+    turn if they didn't play it: a card in hand discards from hand when
+    played (Recycling Station), or a card in play has an unused primary
+    (bases) or ally ability that does. Like `_hand_scrap_ahead`,
+    conservative about alliances; no ship discards from hand, so Stealth
+    Needle can't copy one that does."""
+    player = state.players[state.current]
+    if any(map(_primary_discards_hand, player.hand)):
+        return True
+    for base in player.bases:
+        if _primary_discards_hand(base) and player.bases.count(
+            base
+        ) > state.bases_used.count(base):
+            return True
+    in_play = player.in_play + player.bases
+    return any(
+        _ally_discards_hand(other)
+        and in_play.count(other) > state.allies_used.count(other)
+        for other in in_play
+    )
 
 
 type OnAction = Callable[[GameState, Action], None]
