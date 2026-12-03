@@ -1,0 +1,156 @@
+/* The play page: plain and readable, our own look. */
+
+body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  background: #fafafa;
+  color: #222;
+}
+
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: #555;
+}
+
+h2 {
+  margin: 0.5rem 0;
+  font-size: 1.2rem;
+}
+
+h3 {
+  margin: 0.6rem 0 0.3rem;
+  font-size: 0.95rem;
+  color: #555;
+}
+
+section {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 0.6rem 1rem 1rem;
+  margin: 0.8rem 0;
+}
+
+.result {
+  text-align: center;
+  padding: 0.8rem;
+  background: #222;
+  color: #fff;
+  border-radius: 6px;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats .authority,
+.stats .pool {
+  font-weight: bold;
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tile {
+  width: 12.5rem;
+  border: 1px solid #ccc;
+  border-left: 0.6rem solid #999;
+  border-radius: 4px;
+  padding: 0.4rem 0.5rem;
+  background: #fff;
+  font-size: 0.85rem;
+}
+
+.tile .label {
+  font-weight: bold;
+}
+
+.tile .details {
+  color: #555;
+  margin: 0.2rem 0;
+}
+
+.tile .count {
+  color: #888;
+  font-weight: normal;
+}
+
+/* Faction colours: our own choice, named on the cards in words too. */
+.tile.orange { border-left-color: #e08a1e; }
+.tile.teal { border-left-color: #1a9c95; }
+.tile.violet { border-left-color: #8a4fc7; }
+.tile.slate { border-left-color: #5b6b7d; }
+.tile.plain { border-left-color: #c8c8c8; }
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.buttons form {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid #446;
+  border-radius: 4px;
+  background: #eef;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #dde;
+}
+
+.turn.buttons {
+  margin: 0.6rem 0;
+}
+
+.turn.buttons button {
+  font-weight: bold;
+}
+
+.empty {
+  color: #999;
+  font-style: italic;
+}
+
+.bot-turn {
+  margin: 0;
+  padding-left: 1.5rem;
+  font-size: 0.9rem;
+}
+
+#waiting {
+  position: fixed;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.3rem 0.8rem;
+  background: #222;
+  color: #fff;
+  border-radius: 4px;
+}
+
+.new-game {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  max-width: 20rem;
+}

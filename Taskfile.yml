@@ -42,6 +42,11 @@ tasks:
     cmds:
       - uv version --bump {{.CLI_ARGS}}
 
+  play:
+    desc: "Star Realms: play a bot (the champion by default) on a local web page, games saved to runs/play: task play, then open the printed URL (PLAY_PORT, PLAY_HOST, PLAY_RUNS to change)"
+    cmds:
+      - uv run python -m minimax_games.games.star_realms.play.main
+
   bench:
     desc: "Benchmark the cheat's search (nodes/sec): task bench -- [--states] [--max-nodes N] [--budget N]"
     cmds:
