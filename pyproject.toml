@@ -15,11 +15,22 @@ dependencies = [
 [dependency-groups]
 dev = [
     "actionlint-py==1.7.12.25",
+    "httpx2==2.17.0",
     "pre-commit==4.7.0",
     "pytest==9.1.1",
     "ruff==0.17.1",
     "shellcheck-py==0.11.0.1",
     "ty==0.0.89",
+]
+# The local page to play a bot (`task play`, docs/star-realms.md, Harness):
+# a group of its own so the package and its research commands don't need a
+# web server. Installed by default (`default-groups`), so `uv run`, the
+# hooks and CI have it for the page's tests.
+play = [
+    "jinja2==3.1.6",
+    "python-multipart==0.0.34",
+    "starlette==1.10.0",
+    "uvicorn==0.55.0",
 ]
 
 # maturin builds the package with its Rust extension module,
@@ -42,6 +53,7 @@ include = [{ path = "rust-toolchain.toml", format = "sdist" }]
 # to run locally at any other version.
 [tool.uv]
 required-version = "==0.13.1"
+default-groups = ["dev", "play"]
 # uv rebuilds the editable install, and so the extension module, when one of
 # these changes. Without the Rust files it would keep a stale build.
 cache-keys = [

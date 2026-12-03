@@ -1,3 +1,6 @@
+# Vendored files stay byte for byte as published (the play page's htmx).
+exclude: ^src/minimax_games/games/star_realms/play/static/htmx-[0-9.]+\.min\.js$
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

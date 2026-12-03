@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Play a bot</h1>
+<form class="new-game" method="post" action="/games">
+  <label>Bot
+    <select name="bot">
+      {% for name in bots %}
+      <option value="{{ name }}"{% if loop.first %} selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Seed <input name="seed" type="number" min="0" placeholder="random"></label>
+  <fieldset>
+    <legend>Your seat</legend>
+    <label><input type="radio" name="seat" value="0" checked> First</label>
+    <label><input type="radio" name="seat" value="1"> Second</label>
+  </fieldset>
+  <button>New game</button>
+</form>
+{% endblock %}

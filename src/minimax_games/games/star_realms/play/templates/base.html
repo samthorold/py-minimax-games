@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Play a bot{% endblock %}</title>
+  <link rel="stylesheet" href="/static/play.css">
+  <script src="/static/htmx-2.0.11.min.js"></script>
+</head>
+<body hx-boost="true" hx-indicator="#waiting">
+  <div id="waiting" class="htmx-indicator">Waiting for the bot...</div>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

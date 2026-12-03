@@ -20,6 +20,23 @@ uv run python -m minimax_games.games.wordle
 
 </details>
 
+## Playing the Star Realms champion
+
+```sh
+task play    # then open the printed URL, http://127.0.0.1:8000/
+```
+
+A local web page to play one whole game against a bot: the champion,
+`planner:pf01`, by default, or any bot the tournament accepts except the
+benchmark-only cheat. Choose the bot, your seat (first or second) and a seed
+(blank for a fresh one), then click the actions each card offers; the bot's
+whole turn is listed after you end yours. Cards are shown by what they do and a
+colour, never by their published names. Each game is saved as it goes to
+`runs/play/` (gitignored): its seed, bot, seat and every decision, which
+`minimax_games.games.star_realms.play.game.replay(path)` replays through the
+engine. `PLAY_PORT`, `PLAY_HOST` and `PLAY_RUNS` change the port (8000), the
+address (127.0.0.1) and the folder.
+
 ## Development
 
 Tooling is managed with [uv](https://docs.astral.sh/uv/): ruff (lint + format),
@@ -44,6 +61,7 @@ task test                   # uv run pytest (extra args: task test -- -k name)
 task cargo-test             # the Rust engine's own tests
 task lint                   # ruff, ty, cargo fmt --check, clippy
 task fmt                    # ruff fix + format, cargo fmt
+task play                   # Star Realms: play a bot on a local web page
 task native-bench           # Star Realms: the Rust engine's speed (games/s, advance calls/s)
 task bench                  # Star Realms: the cheat's search speed (nodes/sec)
 task turn-sizes             # Star Realms: distinct ends per turn (planner workload)
