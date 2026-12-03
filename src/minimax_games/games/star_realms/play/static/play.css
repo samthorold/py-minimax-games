@@ -288,14 +288,16 @@ h3 {
   color: #888;
 }
 
-/* The full rules text, on hover or tap (a tapped tile takes focus). It
-   never covers a button: it is shown beside the tile and ignores clicks. */
+/* The full rules text, on hover or tap (a tapped tile takes focus). It is
+   fixed to the window, so no zone's overflow clips it, and popup.js places
+   it above the tile, below or beside it, inside the window. It never covers
+   a button: it is shown clear of the tile and ignores clicks. */
 .tile .details {
   display: none;
-  position: absolute;
+  position: fixed;
   z-index: 20;
   left: 0;
-  top: calc(100% + 4px);
+  top: 0;
   width: 14rem;
   padding: 0.4rem 0.5rem;
   background: #222;
@@ -303,12 +305,6 @@ h3 {
   border-radius: 5px;
   font-size: 0.75rem;
   pointer-events: none;
-}
-
-.you .tile .details,
-.market .tile .details {
-  top: auto;
-  bottom: calc(100% + 4px);
 }
 
 .tile:hover .details,
