@@ -117,6 +117,12 @@
     <span class="pool trade">Trade {{ board.trade }}</span>
     <span class="pool combat">Combat {{ board.combat }}</span>
     <div class="turn buttons">
+      {% if play_all %}
+      <form method="post" action="{{ path }}/play-all">
+        <input type="hidden" name="at" value="{{ at }}">
+        <button class="play-all" title="Play, one at a time, every action the engine would play automatically, and nothing else">Play all</button>
+      </form>
+      {% endif %}
       {% for b in board.turn_buttons %}{{ button(b) }}{% endfor %}
     </div>
   </div>

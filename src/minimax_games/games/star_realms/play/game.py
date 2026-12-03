@@ -4,6 +4,10 @@ The engine is the domain: this only mirrors `match.play_match`'s loop, with
 one seat's decisions coming from the person instead of a bot. After each of
 the person's decisions the bot plays for as long as it is its turn, so the
 page is only ever shown on the person's turn or at the end.
+
+The bot plays with automatic play, as in `play_match`; the person without
+it (`rules.apply`), every action theirs, with Play all (`play_all`) to take
+the automatic ones in one click (docs/star-realms.md, Harness).
 """
 
 import json
@@ -38,17 +42,18 @@ class Game:
 
 
 def start(seed: int, bot_name: str, bot: Bot, seat: int, path: Path) -> Game:
-    """A new game dealt from `seed`, automatic play applied, and the bot's
-    first turn played if it moves first, saved to `path` as it goes: a
-    JSON Lines file whose first line holds the seed, the bot and the
-    person's seat, and each later line one decision, by its index into
+    """A new game dealt from `seed`, and the bot's first turn played (with
+    automatic play) if it moves first, saved to `path` as it goes: a JSON
+    Lines file whose first line holds the seed, the bot, the person's seat
+    and `manual` (the person plays without automatic play), and each later
+    line one decision, by its index into
     `rules.legal_actions` (with the engine's description of it, for a
     reader)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    header = {"seed": seed, "bot": bot_name, "seat": seat}
+    header = {"seed": seed, "bot": bot_name, "seat": seat, "manual": True}
     path.write_text(json.dumps(header) + "\n", encoding="utf-8")
     lines: list[str] = []
-    state = rules.auto_play(rules.new_game(seed), _recorder(seat, lines))
+    state = _settle(rules.new_game(seed), seat, _recorder(seat, lines))
     played = Game(seed, bot_name, seat, bot, state, path, bot_turn=lines)
     _bot_plays(played)
     return played
@@ -66,13 +71,18 @@ class Replayed:
 
 def replay(path: Path) -> Replayed:
     """The game saved at `path` (`start`), replayed through the engine from
-    its seed and decisions, to where it ended or was left."""
+    its seed and decisions, to where it ended or was left. A file whose
+    header says `manual` was played as `start` plays now, the person's turns
+    without automatic play; one without it (saved before the page had
+    manual play) had automatic play on both seats."""
     header, *decisions = (
         json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
     )
-    state = rules.auto_play(rules.new_game(header["seed"]))
+    seat = header["seat"] if header.get("manual", False) else None
+    state = _settle(rules.new_game(header["seed"]), seat)
     for decision in decisions:
-        state = rules.advance(state, rules.legal_actions(state)[decision["index"]])
+        action = rules.legal_actions(state)[decision["index"]]
+        state = _settle(rules.apply(state, action), seat)
     return Replayed(header["seed"], header["bot"], header["seat"], state)
 
 
@@ -87,6 +97,15 @@ def _recorder(seat: int, lines: list[str]) -> rules.OnAction:
     return record
 
 
+def _settle(
+    state: GameState, seat: int | None, on_action: rules.OnAction | None = None
+) -> GameState:
+    """`state` with automatic play applied unless it is the person's turn
+    (`seat`; None when both seats play automatically, as `advance` does):
+    the person's turn is left as the bare rules leave it."""
+    return state if state.current == seat else rules.auto_play(state, on_action)
+
+
 def _apply(game: Game, index: int) -> None:
     action = rules.legal_actions(game.state)[index]
     if game.state.current != game.seat:
@@ -94,7 +113,9 @@ def _apply(game: Game, index: int) -> None:
     saved = {"index": index, "action": transcript.describe(action, game.state)}
     with game.path.open("a", encoding="utf-8") as file:
         file.write(json.dumps(saved) + "\n")
-    game.state = rules.advance(game.state, action, _recorder(game.seat, game.bot_turn))
+    game.state = _settle(
+        rules.apply(game.state, action), game.seat, _recorder(game.seat, game.bot_turn)
+    )
     game.decisions.append(index)
 
 
@@ -122,4 +143,32 @@ def take(game: Game, at: int, index: int) -> bool:
         game.bot_turn = []
     _apply(game, index)
     _bot_plays(game)
+    return True
+
+
+def _next_automatic(state: GameState) -> int | None:
+    """The index of the first legal action the engine would take
+    automatically (`rules.automatic`), as `rules.auto_play` takes them, if
+    any."""
+    actions = rules.legal_actions(state)
+    return next(
+        (i for i, action in enumerate(actions) if rules.automatic(state, action)),
+        None,
+    )
+
+
+def can_play_all(game: Game) -> bool:
+    """Whether it is the person's turn and Play all would play something."""
+    return game.state.current == game.seat and _next_automatic(game.state) is not None
+
+
+def play_all(game: Game, at: int) -> bool:
+    """Play all, offered after `at` decisions: apply, one at a time and each
+    saved as its own decision, every action the engine would take
+    automatically from here (`rules.auto_play`), and nothing else. A stale
+    offer changes nothing, as in `take`. Whether it was applied."""
+    if at != len(game.decisions) or game.state.current != game.seat:
+        return False
+    while (index := _next_automatic(game.state)) is not None:
+        _apply(game, index)
     return True

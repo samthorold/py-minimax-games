@@ -1,10 +1,12 @@
 """The local page to play a bot, driven through Starlette's test client as a
 browser drives it (docs/star-realms.md, Harness)."""
 
+import json
 import random
 import re
 from pathlib import Path
 
+import pytest
 from starlette.testclient import TestClient
 
 from minimax_games.games.star_realms import rules
@@ -87,6 +89,26 @@ def test_a_new_game_shows_the_humans_cards_by_engine_name(tmp_path: Path) -> Non
         assert f'<div class="name">{card.name}</div>' in page.text
 
 
+def test_the_persons_turn_starts_with_nothing_played_for_them(
+    tmp_path: Path,
+) -> None:
+    for seat in (0, 1):
+        games: dict[str, Game] = {}
+        page = client(tmp_path, games).post(
+            "/games", data={"seed": "7", "seat": str(seat), "bot": "random"}
+        )
+        (played,) = games.values()
+        mine = played.state.players[seat]
+        assert played.state.current == seat
+        assert mine.hand
+        assert mine.in_play == ()
+        actions = rules.legal_actions(played.state)
+        assert any(rules.automatic(played.state, action) for action in actions)
+        for card in mine.hand:
+            assert PlayCard(card) in actions
+            assert "Play" in tile(section(page.text, "you"), name(card))
+
+
 def test_the_page_offers_every_legal_action_and_takes_the_one_clicked(
     tmp_path: Path,
 ) -> None:
@@ -101,7 +123,52 @@ def test_the_page_offers_every_legal_action_and_takes_the_one_clicked(
 
     browser.post(f"{page.url.path}/actions", data={"at": at(page.text), "index": "0"})
 
-    assert played.state == rules.advance(before, actions[0])
+    assert played.state == rules.apply(before, actions[0])
+
+
+def test_play_all_plays_what_automatic_play_would_and_leaves_the_rest(
+    tmp_path: Path,
+) -> None:
+    games: dict[str, Game] = {}
+    browser = client(tmp_path, games)
+    page = browser.post("/games", data={"seed": "5", "seat": "1", "bot": "heuristic"})
+    (played,) = games.values()
+    scout, post = CATALOGUE["Scout"], CATALOGUE["Trading Post"]
+    person = played.state.players[1].replace(hand=(scout, post, scout))
+    played.state = played.state.replace(players=(played.state.players[0], person))
+    page = browser.get(page.url.path)
+    assert f'action="{page.url.path}/play-all"' in page.text
+    before, decided = played.state, len(played.decisions)
+    automatic = []
+    expected = rules.auto_play(before, lambda state, action: automatic.append(action))
+    assert automatic
+
+    page = browser.post(f"{page.url.path}/play-all", data={"at": at(page.text)})
+
+    assert played.state == expected
+    assert len(played.decisions) == decided + len(automatic)
+    assert played.state.players[1].hand == (post,)
+    assert PlayCard(post) in rules.legal_actions(played.state)
+    assert sorted(offered(page.text)) == list(
+        range(len(rules.legal_actions(played.state)))
+    )
+    assert "/play-all" not in page.text
+
+
+def test_play_all_on_a_stale_page_changes_nothing(tmp_path: Path) -> None:
+    games: dict[str, Game] = {}
+    browser = client(tmp_path, games)
+    page = browser.post("/games", data={"seed": "7", "seat": "0", "bot": "random"})
+    (played,) = games.values()
+    form = {"at": at(page.text)}
+    browser.post(f"{page.url.path}/play-all", data=form)
+    after, decided = played.state, len(played.decisions)
+    assert decided
+
+    browser.post(f"{page.url.path}/play-all", data=form)
+
+    assert played.state == after
+    assert len(played.decisions) == decided
 
 
 def test_a_second_click_on_a_stale_page_changes_nothing(tmp_path: Path) -> None:
@@ -143,6 +210,8 @@ def test_ending_the_turn_plays_the_bots_whole_turn_and_lists_it(
     assert played.state.current == 0
     assert played.state.turn == 3
     assert bot_turn(page.text)[-1] == "The bot ends the turn"
+    assert any(line.endswith("(automatic)") for line in bot_turn(page.text))
+    assert played.state.players[0].in_play == ()
     assert offered(page.text)
 
 
@@ -158,10 +227,13 @@ def test_the_bots_turn_names_its_cards_by_engine_name(tmp_path: Path) -> None:
     assert "The bot buys [Trade Pod]" in bot_turn(page.text)
 
 
-def play_through(browser: TestClient, games: dict[str, Game], seat: int) -> list[str]:
+def play_through(
+    browser: TestClient, games: dict[str, Game], seat: int, play_all: bool = False
+) -> list[str]:
     """Play a whole game in `seat` against the heuristic, always clicking the
-    first action offered, checking each page offers exactly the legal
-    actions. Every page shown, in order."""
+    first action offered (Play all first, when `play_all` and the page
+    offers it), checking each page offers exactly the legal actions. Every
+    page shown, in order."""
     page = browser.post(
         "/games", data={"seed": "11", "seat": str(seat), "bot": "heuristic"}
     )
@@ -175,10 +247,13 @@ def play_through(browser: TestClient, games: dict[str, Game], seat: int) -> list
             return pages
         assert played.state.current == seat
         assert sorted(offered(page.text)) == list(range(len(legal)))
-        page = browser.post(
-            f"/games/{page.url.path.split('/')[-1]}/actions",
-            data={"at": at(page.text), "index": str(offered(page.text)[0])},
-        )
+        if play_all and "/play-all" in page.text:
+            page = browser.post(f"{page.url.path}/play-all", data={"at": at(page.text)})
+        else:
+            page = browser.post(
+                f"{page.url.path}/actions",
+                data={"at": at(page.text), "index": str(offered(page.text)[0])},
+            )
         pages.append(page.text)
     raise AssertionError("no winner after 5000 decisions")
 
@@ -321,7 +396,11 @@ def test_a_choice_shows_its_options_either_side_of_an_or(tmp_path: Path) -> None
 def test_the_page_shows_nothing_hidden_from_the_person(tmp_path: Path) -> None:
     """Swapping in any world the person's view can't tell apart (the bot's
     hand, both decks' order, the Trade Deck's order, drawn again) leaves
-    the page as it was."""
+    the page as it was.
+
+    The person's hand keeps the order they drew it in: the view forgets it
+    (a multiset), but it isn't hidden from them, and it orders the legal
+    actions the buttons name by index."""
     games: dict[str, Game] = {}
     browser = client(tmp_path, games)
     page = browser.post("/games", data={"seed": "5", "seat": "1", "bot": "heuristic"})
@@ -338,25 +417,49 @@ def test_the_page_shows_nothing_hidden_from_the_person(tmp_path: Path) -> None:
     assert any(world.players[0].deck != real.players[0].deck for world in worlds)
     assert any(world.trade_deck != real.trade_deck for world in worlds)
     for world in worlds:
-        played.state = world
+        bot, person = world.players
+        person = person.replace(hand=real.players[1].hand)
+        played.state = world.replace(players=(bot, person))
         assert browser.get(page.url.path).text == shown
 
 
+@pytest.mark.parametrize(("seat", "play_all"), [(0, False), (1, False), (0, True)])
 def test_the_saved_game_replays_to_the_same_end_through_the_engine(
-    tmp_path: Path,
+    tmp_path: Path, seat: int, play_all: bool
 ) -> None:
     games: dict[str, Game] = {}
-    play_through(client(tmp_path, games), games, seat=1)
+    play_through(client(tmp_path, games), games, seat=seat, play_all=play_all)
     (played,) = games.values()
     (saved,) = tmp_path.glob("*.jsonl")
 
     replayed = replay(saved)
 
+    assert json.loads(saved.read_text().splitlines()[0])["manual"] is True
     assert replayed.seed == 11
     assert replayed.bot == "heuristic"
-    assert replayed.seat == 1
+    assert replayed.seat == seat
     assert replayed.state == played.state
     assert rules.winner(replayed.state) == rules.winner(played.state)
+
+
+def test_a_game_saved_before_manual_play_still_replays(tmp_path: Path) -> None:
+    """A header without `manual`: automatic play on both seats, as every
+    decision went through `rules.advance`."""
+    chooser = random.Random(3)
+    state = rules.auto_play(rules.new_game(11))
+    lines = [json.dumps({"seed": 11, "bot": "random", "seat": 0})]
+    for _ in range(300):
+        actions = rules.legal_actions(state)
+        if not actions:
+            break
+        index = chooser.randrange(len(actions))
+        lines.append(json.dumps({"index": index}))
+        state = rules.advance(state, actions[index])
+    assert state.turn > 3
+    saved = tmp_path / "old.jsonl"
+    saved.write_text("\n".join(lines) + "\n")
+
+    assert replay(saved).state == state
 
 
 def test_an_abandoned_game_is_saved_as_far_as_it_went(tmp_path: Path) -> None:
