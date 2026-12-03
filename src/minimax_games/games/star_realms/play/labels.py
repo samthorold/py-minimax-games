@@ -1,11 +1,12 @@
-"""What the play page shows of a card: what it does, never its published name.
+"""What the play page shows of a card: its name, faction and abilities.
 
-The engine's cards carry the published game's names (`Card.name`), which
-the page never shows (docs/star-realms.md, Harness). Instead each card gets
-a colour for its faction and a short label of our own, made from its cost,
-its kind and what it does.
+A card goes by the engine's name (`Card.name`, from `cards.toml`) and its
+faction by the engine's (`Faction.value`), in a colour of our own
+(`COLOURS`; docs/star-realms.md, Harness); its abilities are shown as chips
+(`chips`) and in plain words (`details`, `describe`).
 """
 
+from dataclasses import dataclass
 from typing import assert_never
 
 from minimax_games.games.star_realms import rules
@@ -31,7 +32,7 @@ from minimax_games.games.star_realms.action import (
     UseAlly,
     UseBase,
 )
-from minimax_games.games.star_realms.card import Card, CardType, Faction
+from minimax_games.games.star_realms.card import Card, Faction
 from minimax_games.games.star_realms.catalogue import CATALOGUE
 from minimax_games.games.star_realms.effect import (
     AcquireShipFreeOnTop,
@@ -58,19 +59,24 @@ from minimax_games.games.star_realms.effect import (
 from minimax_games.games.star_realms.state import GameState
 
 COLOURS: dict[Faction | None, str] = {
-    Faction.BLOB: "orange",
-    Faction.TRADE_FEDERATION: "teal",
-    Faction.STAR_EMPIRE: "violet",
-    Faction.MACHINE_CULT: "slate",
+    Faction.BLOB: "green",
+    Faction.TRADE_FEDERATION: "blue",
+    Faction.STAR_EMPIRE: "yellow",
+    Faction.MACHINE_CULT: "red",
     None: "plain",
 }
-"""Each faction's colour on the page, our own choice; unaligned cards are
-"plain"."""
+"""Each faction's colour on the page; unaligned cards are "plain"."""
 
 
 def colour(card: Card) -> str:
     """The colour the page shows for `card`'s faction."""
     return COLOURS[card.faction]
+
+
+def faction(card: Card) -> str:
+    """`card`'s faction's name, as the engine names it, "" for an unaligned
+    card."""
+    return "" if card.faction is None else card.faction.value
 
 
 def short(effect: Effect, card: Card) -> str:
@@ -101,7 +107,7 @@ def short(effect: Effect, card: Card) -> str:
         case DrawIfBases(bases, cards):
             return f"draw {cards} with {bases} bases"
         case DrawPerFactionCard():
-            return f"draw 1 per {colour(card)} card played"
+            return f"draw 1 per {faction(card)} card played"
         case DiscardThenDraw(cards):
             return f"discard up to {cards}, draw as many"
         case ScrapThenDraw(cards):
@@ -113,7 +119,7 @@ def short(effect: Effect, card: Card) -> str:
         case ShipsGainCombat(amount):
             return f"ships played gain {amount} combat"
         case AllyForAllFactions():
-            return "an ally of every colour"
+            return "an ally of every faction"
         case _:
             assert_never(effect)
 
@@ -123,91 +129,123 @@ def shorts(effects: tuple[Effect, ...], card: Card) -> str:
     return ", ".join(short(effect, card) for effect in effects)
 
 
-def _kind(card: Card) -> str:
-    return "" if card.type is CardType.SHIP else f" {card.type.value}"
+@dataclass(frozen=True, slots=True)
+class Chip:
+    """One piece of an ability's band on a card tile. `kind` is "trade",
+    "combat", "authority" or "draw" for an amount shown by its symbol and
+    `text` its number; "words" for any other effect, in plain words; "or"
+    between a choice's options. `title` is the chip in words, for hover."""
+
+    kind: str
+    text: str
+    title: str = ""
 
 
-def label(card: Card) -> str:
-    """`card`'s label on the page, e.g. "teal 2: 4 authority, 2 trade": its
-    colour, its kind (bases and outposts), its cost and what it does when
-    played, or, for a card that does nothing when played, its scrap
-    ability. A copy a card has made of another in play (`rules.original`)
-    is labelled as the card copying the other."""
+def chips(effects: tuple[Effect, ...], card: Card) -> tuple[Chip, ...]:
+    """`effects`, `card`'s, as the chips of a band: an amount of trade,
+    combat, authority or cards drawn by its symbol and number, anything else
+    in words, a choice's options either side of an "or"."""
+    out: list[Chip] = []
+    for effect in effects:
+        match effect:
+            case Trade(amount):
+                out.append(Chip("trade", str(amount), short(effect, card)))
+            case Combat(amount):
+                out.append(Chip("combat", str(amount), short(effect, card)))
+            case Authority(amount):
+                out.append(Chip("authority", str(amount), short(effect, card)))
+            case Draw(cards):
+                out.append(Chip("draw", str(cards), short(effect, card)))
+            case Choice(options):
+                for i, option in enumerate(options):
+                    if i:
+                        out.append(Chip("or", "or"))
+                    out.extend(chips(option, card))
+            case _:
+                out.append(Chip("words", short(effect, card)))
+    return tuple(out)
+
+
+def kind(card: Card) -> str:
+    """`card`'s faction and kind, e.g. "Star outpost", or "ship" for an
+    unaligned ship."""
+    return " ".join(filter(None, (faction(card), card.type.value)))
+
+
+def name(card: Card) -> str:
+    """`card`'s name on the page, the engine's (`Card.name`). A copy a card
+    has made of another in play (`rules.original`) is named as the card
+    copying the other: "Stealth Needle, copying Ram"."""
     if card.name not in CATALOGUE:
         copier = rules.original(card)
         copied = card.name.removeprefix(f"{copier.name} (").removesuffix(")")
-        return f"{label(copier)}, copying [{label(CATALOGUE[copied])}]"
-    does = (
-        shorts(card.primary, card)
-        if card.primary
-        else f"scrap for {shorts(card.scrap, card)}"
-    )
-    return f"{colour(card)}{_kind(card)} {card.cost}: {does}"
+        return f"{copier.name}, copying {copied}"
+    return card.name
 
 
 def details(card: Card) -> str:
-    """Everything `card` is and does, in plain words, e.g. "cost 3, violet
+    """Everything `card` is and does, in plain words, e.g. "cost 3, Star
     outpost, defence 4. Play: 2 combat. Ally: 2 combat. Scrap: 4 trade"."""
-    kind = card.type.value
+    what = kind(card)
     if card.defense is not None:
-        kind += f", defence {card.defense}"
-    parts = [f"cost {card.cost}, {colour(card)} {kind}"]
-    for name, effects in (
+        what += f", defence {card.defense}"
+    parts = [f"cost {card.cost}, {what}"]
+    for band, effects in (
         ("Play", card.primary),
         ("Ally", card.ally),
         ("Scrap", card.scrap),
     ):
         if effects:
-            parts.append(f"{name}: {shorts(effects, card)}")
+            parts.append(f"{band}: {shorts(effects, card)}")
     return ". ".join(parts)
 
 
 def _cards(cards: tuple[Card, ...]) -> str:
-    return "; ".join(f"[{label(card)}]" for card in cards)
+    return "; ".join(f"[{name(card)}]" for card in cards)
 
 
 def describe(action: Action, state: GameState, who: str = "The bot") -> str:
     """`action`, taken by `who` in `state` (before it), in plain words and
-    labels, with nothing the other player can't see: a card drawn or a
+    page names, with nothing the other player can't see: a card drawn or a
     Trade Row refill is not named."""
     match action:
         case PlayCard(card):
-            return f"{who} plays [{label(card)}]"
+            return f"{who} plays [{name(card)}]"
         case UseAlly(card):
             ally = shorts(card.ally, card)
-            return f"{who} uses [{label(card)}]'s ally ability: {ally}"
+            return f"{who} uses [{name(card)}]'s ally ability: {ally}"
         case UseBase(card):
-            return f"{who} uses [{label(card)}]: {shorts(card.primary, card)}"
+            return f"{who} uses [{name(card)}]: {shorts(card.primary, card)}"
         case Scrap(card):
-            return f"{who} scraps [{label(card)}] for {shorts(card.scrap, card)}"
+            return f"{who} scraps [{name(card)}] for {shorts(card.scrap, card)}"
         case Acquire(card):
-            return f"{who} buys [{label(card)}]"
+            return f"{who} buys [{name(card)}]"
         case AcquireOnTop(card):
-            return f"{who} buys [{label(card)}] onto the top of their deck"
+            return f"{who} buys [{name(card)}] onto the top of their deck"
         case AcquireFreeShip(card):
-            return f"{who} takes [{label(card)}] free onto the top of their deck"
+            return f"{who} takes [{name(card)}] free onto the top of their deck"
         case AttackPlayer():
             before = state.players[1 - state.current].authority
             after = before - state.combat
             return f"{who} attacks for {state.combat} (authority {before} to {after})"
         case AttackBase(card):
-            return f"{who} attacks and destroys [{label(card)}]"
+            return f"{who} attacks and destroys [{name(card)}]"
         case DestroyTarget(card):
-            return f"{who} destroys [{label(card)}] without combat"
+            return f"{who} destroys [{name(card)}] without combat"
         case Discard(card):
-            return f"{who} discards [{label(card)}]"
+            return f"{who} discards [{name(card)}]"
         case ScrapHandCard(card):
-            return f"{who} scraps [{label(card)}] from hand"
+            return f"{who} scraps [{name(card)}] from hand"
         case ScrapDiscardCard(card):
-            return f"{who} scraps [{label(card)}] from the discard pile"
+            return f"{who} scraps [{name(card)}] from the discard pile"
         case ScrapTradeRowCard(card):
-            return f"{who} scraps [{label(card)}] from the Trade Row"
+            return f"{who} scraps [{name(card)}] from the Trade Row"
         case Choose(card, option):
-            return f"{who} chooses {shorts(option, card)} from [{label(card)}]"
+            return f"{who} chooses {shorts(option, card)} from [{name(card)}]"
         case Recycle(cards):
             return f"{who} discards {_cards(cards)} and draws {len(cards)}"
         case Copy(card):
-            return f"{who} copies [{label(card)}]"
+            return f"{who} copies [{name(card)}]"
         case ScrapAndDraw(hand, discard):
             scrapped = len(hand) + len(discard)
             if not scrapped:
