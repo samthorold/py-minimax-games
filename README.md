@@ -30,7 +30,9 @@ A local web page to play one whole game against a bot: the champion,
 `planner:pf01`, by default, or any bot the tournament accepts except the
 benchmark-only cheat. Choose the bot, your seat (first or second) and a seed
 (blank for a fresh one), then click the actions each card offers; the bot's
-whole turn is listed after you end yours. The page is a board: the bot along
+whole turn is listed after you end yours. Nothing is played for you: **Play
+all** plays, one by one, the cards and abilities the bot would have played
+automatically, and leaves the rest to you. The page is a board: the bot along
 the top, the Trade Row in the middle, you along the bottom, the bot's last turn
 on the right and the turn's actions in a bar at the bottom. Cards go by the
 engine's names, coloured by faction (Blob green, Trade Federation blue, Star
@@ -38,6 +40,8 @@ Empire yellow, Machine Cult red), with their abilities as symbols and numbers;
 hover or tap a card for its full text.
 
 ![A board mid-turn against the champion](docs/play/board.png)
+
+![The start of your turn: your hand unplayed, Play all in the bar](docs/play/play-all.png)
 
 Each game is saved as it goes to
 `runs/play/` (gitignored): its seed, bot, seat and every decision, which

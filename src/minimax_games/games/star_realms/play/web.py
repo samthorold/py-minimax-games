@@ -5,7 +5,9 @@ config and calls it.
 
 Routes: `GET /` (the new-game form), `POST /games` (deal a game, 303 to
 its page), `GET /games/{id}` (the board), `POST /games/{id}/actions` (take
-one offered action, the bot's turn if it comes, 303 back to the board).
+one offered action, the bot's turn if it comes, 303 back to the board),
+`POST /games/{id}/play-all` (Play all: the person's automatic actions,
+303 back to the board).
 Every page is whole and boosted (`hx-boost`), so a click swaps in the next
 board.
 """
@@ -97,6 +99,7 @@ def create_app(
             game=played,
             board=board(view, actions),
             at=len(played.decisions),
+            play_all=game.can_play_all(played),
             path=request.url.path,
             winner=rules.winner(played.state),
         )
@@ -117,12 +120,28 @@ def create_app(
         await run_in_threadpool(taking)
         return RedirectResponse(f"/games/{request.path_params['id']}", 303)
 
+    async def play_all(request: Request) -> Response:
+        played = found(request)
+        form = await request.form()
+        at = str(form.get("at", ""))
+        if not at.isdigit():
+            raise HTTPException(400, "no decision count")
+
+        def playing() -> None:
+            with lock:
+                game.play_all(played, int(at))
+
+        # Off the event loop, as `act`: the lock may be held by a bot's turn.
+        await run_in_threadpool(playing)
+        return RedirectResponse(f"/games/{request.path_params['id']}", 303)
+
     return Starlette(
         routes=[
             Route("/", index),
             Route("/games", create, methods=["POST"]),
             Route("/games/{id}", show),
             Route("/games/{id}/actions", act, methods=["POST"]),
+            Route("/games/{id}/play-all", play_all, methods=["POST"]),
             Mount("/static", StaticFiles(directory=STATIC), name="static"),
         ]
     )
