@@ -284,6 +284,24 @@ def test_a_tile_shows_cost_kind_defence_and_each_ability_in_its_band(
     assert '<span class="chip combat" title="5 combat">5</span>' in base
 
 
+def test_every_tile_carries_its_popup_and_the_page_loads_what_places_it(
+    tmp_path: Path,
+) -> None:
+    """A popup is placed in the window by the page's script, out of reach of
+    any zone's overflow, so a Trade Row tile's text shows in full (#255)."""
+    games: dict[str, Game] = {}
+    browser = client(tmp_path, games)
+    page = browser.post("/games", data={"seed": "7", "seat": "0", "bot": "random"})
+
+    tiles = page.text.count('<div class="tile ')
+    assert tiles > 0
+    assert page.text.count('<div class="details">') == tiles
+    assert '<script src="/static/popup.js"></script>' in page.text
+    script = browser.get("/static/popup.js")
+    assert script.status_code == 200
+    assert ".details" in script.text
+
+
 def test_a_choice_shows_its_options_either_side_of_an_or(tmp_path: Path) -> None:
     games: dict[str, Game] = {}
     browser = client(tmp_path, games)
