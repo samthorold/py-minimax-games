@@ -1,15 +1,40 @@
 {% extends "base.html" %}
+{% block title %}Play {{ game.bot_name }}{% endblock %}
 {% macro button(b) -%}
 <form method="post" action="{{ path }}/actions">
   <input type="hidden" name="at" value="{{ at }}">
   <button name="index" value="{{ b.index }}">{{ b.text }}</button>
 </form>
 {%- endmacro %}
+{% macro band(name, chips) -%}
+{% if chips %}
+<div class="band {{ name|lower }}">
+  <span class="tag">{{ name }}</span>
+  {% for chip in chips %}
+  {% if chip.kind == "words" %}<span class="words">{{ chip.text }}</span>
+  {% elif chip.kind == "or" %}<span class="or">or</span>
+  {% else %}<span class="chip {{ chip.kind }}" title="{{ chip.title }}">{{ chip.text }}</span>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+{%- endmacro %}
 {% macro tiles(cards, empty="none") -%}
 <div class="tiles">
   {% for tile in cards %}
-  <div class="tile {{ tile.colour }}">
-    <div class="label">{{ tile.label }}{% if tile.count > 1 %} <span class="count">x{{ tile.count }}</span>{% endif %}</div>
+  <div class="tile {{ tile.colour }}" tabindex="0">
+    <div class="head">
+      <div class="name">{{ tile.name }}</div>
+      <span class="cost" title="cost {{ tile.cost }}">{{ tile.cost }}</span>
+    </div>
+    <div class="meta">
+      <div class="kind">{{ tile.kind }}</div>
+      {% if tile.count > 1 %}<span class="count">x{{ tile.count }}</span>{% endif %}
+      {% if tile.defence is not none %}<span class="defence" title="defence {{ tile.defence }}">{{ tile.defence }}</span>{% endif %}
+    </div>
+    {{ band("Play", tile.play) }}
+    {{ band("Ally", tile.ally) }}
+    {{ band("Scrap", tile.scrap) }}
     <div class="details">{{ tile.details }}</div>
     {% if tile.buttons %}
     <div class="buttons">
@@ -22,33 +47,39 @@
   {% endfor %}
 </div>
 {%- endmacro %}
+{% macro pile(title, cards, cls="") -%}
+<div class="pile {{ cls }}">
+  <h3>{{ title }}</h3>
+  {{ tiles(cards) }}
+</div>
+{%- endmacro %}
+{% macro discard(side, open=false) -%}
+<details class="discard"{% if open %} open{% endif %}>
+  <summary>Discard {{ side.discard_size }}</summary>
+  <div class="panel">{{ tiles(side.discard, "empty") }}</div>
+</details>
+{%- endmacro %}
 {% block content %}
-<header>
+<header class="top">
   <div class="game">Seed {{ game.seed }}, against {{ game.bot_name }}, you play {{ "first" if game.seat == 0 else "second" }}. Turn {{ game.state.turn }}.</div>
+  {% if winner is not none %}
+  <h1 class="result">{{ "You win" if winner == game.seat else "The bot wins" }}</h1>
+  {% endif %}
   <a href="/">New game</a>
 </header>
-{% if winner is not none %}
-<h1 class="result">{{ "You win" if winner == game.seat else "The bot wins" }}</h1>
-{% endif %}
 
 <section class="opponent">
-  <h2>The bot</h2>
-  <div class="stats">
+  <div class="player">
+    <h2>The bot</h2>
     <span class="authority">Authority {{ board.opponent.authority }}</span>
     <span>Hand {{ board.opponent.hand_size }}</span>
     <span>Deck {{ board.opponent.deck_size }}</span>
-    <span>Discard {{ board.opponent.discard_size }}</span>
+    {{ discard(board.opponent) }}
   </div>
-  {% if board.opponent.in_play %}
-  <h3>In play</h3>
-  {{ tiles(board.opponent.in_play) }}
-  {% endif %}
-  <h3>Bases</h3>
-  {{ tiles(board.opponent.bases) }}
-  <details>
-    <summary>Discard pile ({{ board.opponent.discard_size }})</summary>
-    {{ tiles(board.opponent.discard, "empty") }}
-  </details>
+  <div class="zone">
+    {{ pile("Bases", board.opponent.bases, "bases") }}
+    {{ pile("In play", board.opponent.in_play, "in-play") }}
+  </div>
 </section>
 
 <section class="bot">
@@ -61,35 +92,33 @@
 </section>
 
 <section class="market">
-  <h2>Trade Row</h2>
-  {{ tiles(board.row) }}
-  <h3>Reserve {{ board.reserve }}</h3>
-  {% if board.reserve %}{{ tiles([board.reserve_tile]) }}{% endif %}
+  <div class="zone">
+    {{ pile("Trade Row", board.row, "row") }}
+    <div class="pile reserve">
+      <h3>Reserve {{ board.reserve }}</h3>
+      {% if board.reserve %}{{ tiles([board.reserve_tile]) }}{% endif %}
+    </div>
+  </div>
 </section>
 
 <section class="you">
-  <h2>You</h2>
-  <div class="stats">
+  <div class="player">
+    <h2>You</h2>
     <span class="authority">Authority {{ board.you.authority }}</span>
     <span>Deck {{ board.you.deck_size }}</span>
-    <span>Discard {{ board.you.discard_size }}</span>
-    <span class="pool">Trade {{ board.trade }}</span>
-    <span class="pool">Combat {{ board.combat }}</span>
+    {{ discard(board.you, board.you.discard|selectattr("buttons")|list) }}
   </div>
-  {% if board.turn_buttons %}
-  <div class="turn buttons">
-    {% for b in board.turn_buttons %}{{ button(b) }}{% endfor %}
+  <div class="zone">
+    {{ pile("Hand", board.you.hand, "hand") }}
+    {{ pile("In play", board.you.in_play, "in-play") }}
+    {{ pile("Bases", board.you.bases, "bases") }}
   </div>
-  {% endif %}
-  <h3>Hand</h3>
-  {{ tiles(board.you.hand) }}
-  <h3>In play</h3>
-  {{ tiles(board.you.in_play) }}
-  <h3>Bases</h3>
-  {{ tiles(board.you.bases) }}
-  <details{% if board.you.discard|selectattr("buttons")|list %} open{% endif %}>
-    <summary>Discard pile ({{ board.you.discard_size }})</summary>
-    {{ tiles(board.you.discard, "empty") }}
-  </details>
+  <div class="action-bar">
+    <span class="pool trade">Trade {{ board.trade }}</span>
+    <span class="pool combat">Combat {{ board.combat }}</span>
+    <div class="turn buttons">
+      {% for b in board.turn_buttons %}{{ button(b) }}{% endfor %}
+    </div>
+  </div>
 </section>
 {% endblock %}

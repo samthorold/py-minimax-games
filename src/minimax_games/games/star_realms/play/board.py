@@ -38,7 +38,15 @@ from minimax_games.games.star_realms.action import (
 )
 from minimax_games.games.star_realms.card import Card
 from minimax_games.games.star_realms.catalogue import EXPLORER
-from minimax_games.games.star_realms.play.labels import colour, details, label, shorts
+from minimax_games.games.star_realms.play.labels import (
+    Chip,
+    chips,
+    colour,
+    details,
+    kind,
+    name,
+    shorts,
+)
 from minimax_games.games.star_realms.view import PlayerView, View
 
 
@@ -53,10 +61,18 @@ class Button:
 @dataclass(frozen=True, slots=True)
 class Tile:
     """A distinct card in a pile, `count` copies of it, with the buttons of
-    the actions that belong to it."""
+    the actions that belong to it: its page name, faction colour, cost,
+    kind (faction and type), defence (bases), its play, ally and scrap
+    abilities as chips, and its full text (`details`)."""
 
-    label: str
+    name: str
     colour: str
+    cost: int
+    kind: str
+    defence: int | None
+    play: tuple[Chip, ...]
+    ally: tuple[Chip, ...]
+    scrap: tuple[Chip, ...]
     details: str
     count: int
     buttons: tuple[Button, ...]
@@ -95,7 +111,7 @@ type Place = tuple[str, Card]
 
 
 def _cards(cards: tuple[Card, ...]) -> str:
-    return "; ".join(f"[{label(card)}]" for card in cards)
+    return "; ".join(f"[{name(card)}]" for card in cards)
 
 
 def _button(action: Action, view: View) -> tuple[Place | None, str]:
@@ -165,11 +181,17 @@ def _tiles(
     buttons placed on them."""
     return tuple(
         Tile(
-            label(card),
-            colour(card),
-            details(card),
-            count,
-            tuple(buttons.get((pile, card), ())),
+            name=name(card),
+            colour=colour(card),
+            cost=card.cost,
+            kind=kind(card),
+            defence=card.defense,
+            play=chips(card.primary, card),
+            ally=chips(card.ally, card),
+            scrap=chips(card.scrap, card),
+            details=details(card),
+            count=count,
+            buttons=tuple(buttons.get((pile, card), ())),
         )
         for card, count in Counter(cards).items()
     )

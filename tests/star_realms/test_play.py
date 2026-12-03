@@ -10,26 +10,21 @@ from starlette.testclient import TestClient
 from minimax_games.games.star_realms import rules
 from minimax_games.games.star_realms.action import Copy, EndTurn, PlayCard
 from minimax_games.games.star_realms.bots import HeuristicBot, RandomBot
-from minimax_games.games.star_realms.card import Faction
 from minimax_games.games.star_realms.catalogue import CATALOGUE
-from minimax_games.games.star_realms.effect import CopyShip
+from minimax_games.games.star_realms.effect import (
+    Choice,
+    Combat,
+    CopyShip,
+    DrawPerFactionCard,
+)
 from minimax_games.games.star_realms.play.game import Game, replay
-from minimax_games.games.star_realms.play.labels import details, label
+from minimax_games.games.star_realms.play.labels import colour, details, name
 from minimax_games.games.star_realms.play.main import Config, offered_bots, read_config
 from minimax_games.games.star_realms.play.web import create_app
 from minimax_games.games.star_realms.state import GameState, PlayerState
 from minimax_games.games.star_realms.view import observe, sample_world
 
 BOTS = {"random": RandomBot, "heuristic": lambda seed: HeuristicBot()}
-
-PUBLISHED = [*CATALOGUE, *(faction.value for faction in Faction), "Star Realms"]
-"""Every card's published name (`cards.toml`'s `name`), the factions' names
-and the game's title: none may appear on the page."""
-
-
-def published_in(text: str) -> list[str]:
-    """The published names in `text`, case ignored."""
-    return [name for name in PUBLISHED if name.lower() in text.lower()]
 
 
 OFFERED = re.compile(r'name="index" value="(\d+)"')
@@ -64,8 +59,8 @@ def test_the_front_page_starts_a_game_against_any_of_the_bots(tmp_path: Path) ->
     page = client(tmp_path).get("/")
     assert page.status_code == 200
     assert 'action="/games"' in page.text
-    for name in BOTS:
-        assert f'<option value="{name}"' in page.text
+    for bot in BOTS:
+        assert f'<option value="{bot}"' in page.text
     assert 'name="seed"' in page.text
     assert 'name="seat"' in page.text
 
@@ -79,14 +74,17 @@ def test_without_a_seed_a_game_is_dealt_from_a_fresh_one(tmp_path: Path) -> None
     assert played.seed == 123
 
 
-def test_a_new_game_shows_the_humans_hand_by_neutral_labels(tmp_path: Path) -> None:
-    page = client(tmp_path).post(
+def test_a_new_game_shows_the_humans_cards_by_engine_name(tmp_path: Path) -> None:
+    games: dict[str, Game] = {}
+    page = client(tmp_path, games).post(
         "/games", data={"seed": "7", "seat": "0", "bot": "random"}
     )
     assert page.status_code == 200
-    hand = rules.auto_play(rules.new_game(7)).players[0].hand
-    for card in hand:
-        assert label(card) in page.text
+    (played,) = games.values()
+    mine = played.state.players[0]
+    assert mine.hand + mine.in_play
+    for card in mine.hand + mine.in_play:
+        assert f'<div class="name">{card.name}</div>' in page.text
 
 
 def test_the_page_offers_every_legal_action_and_takes_the_one_clicked(
@@ -148,6 +146,18 @@ def test_ending_the_turn_plays_the_bots_whole_turn_and_lists_it(
     assert offered(page.text)
 
 
+def test_the_bots_turn_names_its_cards_by_engine_name(tmp_path: Path) -> None:
+    page = client(tmp_path).post(
+        "/games", data={"seed": "7", "seat": "1", "bot": "random"}
+    )
+    named = [
+        card for line in bot_turn(page.text) for card in re.findall(r"\[(.*?)\]", line)
+    ]
+    assert named
+    assert set(named) <= set(CATALOGUE)
+    assert "The bot buys [Trade Pod]" in bot_turn(page.text)
+
+
 def play_through(browser: TestClient, games: dict[str, Game], seat: int) -> list[str]:
     """Play a whole game in `seat` against the heuristic, always clicking the
     first action offered, checking each page offers exactly the legal
@@ -206,24 +216,88 @@ def test_the_board_shows_what_the_person_can_see(tmp_path: Path) -> None:
     view = observe(played.state, 0)
     you, bot = view.players
     text = page.text
-    for player, name in ((you, "you"), (bot, "opponent")):
-        side = section(text, name)
+    for player, whose in ((you, "you"), (bot, "opponent")):
+        side = section(text, whose)
         assert f"Authority {player.authority}" in side
         assert f"Deck {player.deck_size}" in side
         assert f"Discard {len(player.discard)}" in side
         for card in player.bases:
-            assert label(card) in side
+            assert name(card) in side
     assert f"Hand {bot.hand_size}" in section(text, "opponent")
     for card in bot.discard:
-        assert label(card) in section(text, "opponent")
+        assert name(card) in section(text, "opponent")
     for card in you.hand + you.in_play:
-        assert label(card) in section(text, "you")
+        assert name(card) in section(text, "you")
     assert f"Trade {view.trade}" in section(text, "you")
     assert f"Combat {view.combat}" in section(text, "you")
     row = section(text, "market")
     for card in view.trade_row:
-        assert label(card) in row
+        assert name(card) in row
     assert f"Reserve {view.explorers}" in row
+
+
+def tile(page: str, name: str) -> str:
+    """The markup of the first tile named `name` on `page`, blanks between
+    tags removed."""
+    page = re.sub(r">\s+<", "><", page)
+    start = page.index(f'<div class="name">{name}</div>')
+    end = page.find('<div class="name">', start + 1)
+    return page[start : end if end >= 0 else None]
+
+
+def test_a_tile_shows_cost_kind_defence_and_each_ability_in_its_band(
+    tmp_path: Path,
+) -> None:
+    games: dict[str, Game] = {}
+    browser = client(tmp_path, games)
+    page = browser.post("/games", data={"seed": "7", "seat": "0", "bot": "random"})
+    (played,) = games.values()
+    frigate, station = CATALOGUE["Imperial Frigate"], CATALOGUE["Battle Station"]
+    played.state = played.state.replace(trade_row=(frigate, station))
+
+    text = section(browser.get(page.url.path).text, "market")
+
+    ship = tile(text, "Imperial Frigate")
+    assert '<span class="cost" title="cost 3">3</span>' in ship
+    assert '<div class="kind">Star Empire ship</div>' in ship
+    assert "defence" not in ship.split('<div class="details">')[0]
+    assert (
+        '<div class="band play"><span class="tag">Play</span>'
+        '<span class="chip combat" title="4 combat">4</span>'
+        '<span class="words">opponent discards 1</span></div>'
+    ) in ship
+    assert (
+        '<div class="band ally"><span class="tag">Ally</span>'
+        '<span class="chip combat" title="2 combat">2</span></div>'
+    ) in ship
+    assert (
+        '<div class="band scrap"><span class="tag">Scrap</span>'
+        '<span class="chip draw" title="draw 1">1</span></div>'
+    ) in ship
+    assert f'<div class="details">{details(frigate)}</div>' in ship
+
+    base = tile(text, "Battle Station")
+    assert '<div class="kind">Machine Cult outpost</div>' in base
+    assert '<span class="defence" title="defence 5">5</span>' in base
+    assert 'class="band play"' not in base
+    assert 'class="band ally"' not in base
+    assert '<span class="chip combat" title="5 combat">5</span>' in base
+
+
+def test_a_choice_shows_its_options_either_side_of_an_or(tmp_path: Path) -> None:
+    games: dict[str, Game] = {}
+    browser = client(tmp_path, games)
+    page = browser.post("/games", data={"seed": "7", "seat": "0", "bot": "random"})
+    (played,) = games.values()
+    played.state = played.state.replace(trade_row=(CATALOGUE["Blob World"],))
+
+    planet = tile(section(browser.get(page.url.path).text, "market"), "Blob World")
+
+    assert (
+        '<span class="chip combat" title="5 combat">5</span>'
+        '<span class="or">or</span>'
+        '<span class="words">draw 1 per Blob card played</span>'
+    ) in planet
 
 
 def test_the_page_shows_nothing_hidden_from_the_person(tmp_path: Path) -> None:
@@ -248,15 +322,6 @@ def test_the_page_shows_nothing_hidden_from_the_person(tmp_path: Path) -> None:
     for world in worlds:
         played.state = world
         assert browser.get(page.url.path).text == shown
-
-
-def test_no_page_of_a_whole_game_holds_a_published_name(tmp_path: Path) -> None:
-    for seat in (0, 1):
-        games: dict[str, Game] = {}
-        browser = client(tmp_path, games)
-        pages = [browser.get("/").text, *play_through(browser, games, seat)]
-        for page in pages:
-            assert published_in(page) == []
 
 
 def test_the_saved_game_replays_to_the_same_end_through_the_engine(
@@ -328,25 +393,31 @@ def test_in_the_second_seat_the_bot_has_played_its_first_turn(
     assert offered(page.text)
 
 
-# What the page shows of a card instead of its name.
+# What the page shows of a card: its engine name, faction and colour.
 
 
-def test_every_distinct_card_has_its_own_label() -> None:
-    labels = [label(card) for card in CATALOGUE.values()]
-    assert len(set(labels)) == len(labels)
+def test_each_faction_is_named_as_the_engine_names_it_in_its_colour() -> None:
+    expected = {
+        "Blob Fighter": ("Blob", "green"),
+        "Cutter": ("Trade Federation", "blue"),
+        "Corvette": ("Star Empire", "yellow"),
+        "Junkyard": ("Machine Cult", "red"),
+    }
+    for engine, (faction, hue) in expected.items():
+        card = CATALOGUE[engine]
+        assert colour(card) == hue
+        assert details(card).startswith(f"cost {card.cost}, {faction} ")
+    assert colour(CATALOGUE["Scout"]) == "plain"
+    assert details(CATALOGUE["Scout"]).startswith("cost 0, ship.")
 
 
-def test_no_label_or_card_text_holds_a_published_name() -> None:
-    for card in CATALOGUE.values():
-        assert published_in(label(card)) == [], card.name
-        assert published_in(details(card)) == [], card.name
+def test_an_ability_that_counts_a_faction_names_it() -> None:
+    card = CATALOGUE["Blob World"]
+    assert Choice(((Combat(5),), (DrawPerFactionCard(),))) in card.primary
+    assert "draw 1 per Blob card played" in details(card)
 
 
-def test_published_in_finds_names_whatever_their_case() -> None:
-    assert set(published_in("a RAM and a viper")) == {"Ram", "Viper"}
-
-
-def test_a_copying_card_in_play_is_labelled_as_itself_copying_the_other() -> None:
+def test_a_copying_card_in_play_is_named_as_itself_copying_the_other() -> None:
     needle = next(c for c in CATALOGUE.values() if CopyShip() in c.primary)
     ram = CATALOGUE["Ram"]
     deck = (CATALOGUE["Scout"],) * 5
@@ -361,9 +432,4 @@ def test_a_copying_card_in_play_is_labelled_as_itself_copying_the_other() -> Non
     state = rules.advance(state, Copy(ram))
     (copy,) = (c for c in state.players[0].in_play if c not in (needle, ram))
 
-    assert label(copy) == f"{label(needle)}, copying [{label(ram)}]"
-
-
-def test_a_card_with_nothing_on_play_is_labelled_by_its_scrap() -> None:
-    (card,) = (c for c in CATALOGUE.values() if not c.primary)
-    assert label(card) == "slate outpost 3: scrap for 5 combat"
+    assert name(copy) == "Stealth Needle, copying Ram"
