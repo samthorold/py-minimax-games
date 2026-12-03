@@ -640,6 +640,35 @@ fn hand_scrap_ahead(state: &GameState, card: Card) -> bool {
     false
 }
 
+fn primary_discards_hand(card: Card) -> bool {
+    card.data().primary.iter().any(|e| e.discards_hand())
+}
+
+fn ally_discards_hand(card: Card) -> bool {
+    card.data().ally.iter().any(|e| e.discards_hand())
+}
+
+/// Whether the current player could discard a ship in hand to draw this
+/// turn if they didn't play it: Recycling Station in hand, or an unused one
+/// in play (`rules._hand_discard_ahead`).
+fn hand_discard_ahead(state: &GameState) -> bool {
+    let player = &state.players[state.current];
+    if player.hand.iter().any(|&c| primary_discards_hand(c)) {
+        return true;
+    }
+    for &base in &player.bases {
+        if primary_discards_hand(base)
+            && count(&player.bases, base) > count(&state.bases_used, base)
+        {
+            return true;
+        }
+    }
+    let playing: Vec<Card> = in_play(player).collect();
+    playing.iter().any(|&other| {
+        ally_discards_hand(other) && count(&playing, other) > count(&state.allies_used, other)
+    })
+}
+
 /// Whether `action`, legal in `state`, is applied automatically
 /// (`rules.automatic`, whose docstring gives the reasoning).
 pub fn automatic(state: &GameState, action: Action) -> bool {
@@ -648,7 +677,7 @@ pub fn automatic(state: &GameState, action: Action) -> bool {
             if !pure_gain_ship(card) && !cannot_draw(state, card) {
                 return false;
             }
-            !bonus_ahead(state) && !hand_scrap_ahead(state, card)
+            !bonus_ahead(state) && !hand_scrap_ahead(state, card) && !hand_discard_ahead(state)
         }
         Action::UseAlly(card) => pure_gain(card.data().ally),
         Action::UseBase(card) => pure_gain(card.data().primary),
@@ -1053,6 +1082,20 @@ mod tests {
         let scouts = count(&player.in_play, Card::Scout) as i32;
         assert_eq!(state.trade, scouts);
         assert_eq!(state.combat, 3 - scouts);
+    }
+
+    #[test]
+    fn ships_wait_in_hand_while_recycling_station_could_discard_them() {
+        let mut state = dealt(0);
+        let scout = Action::PlayCard(Card::Scout);
+        state.players[0].hand = [Card::Scout, Card::RecyclingStation].into_iter().collect();
+        assert!(!automatic(&state, scout));
+        state.players[0].hand = [Card::Scout].into_iter().collect();
+        assert!(automatic(&state, scout));
+        state.players[0].bases = [Card::RecyclingStation].into_iter().collect();
+        assert!(!automatic(&state, scout));
+        state.bases_used = [Card::RecyclingStation].into_iter().collect();
+        assert!(automatic(&state, scout));
     }
 
     #[test]

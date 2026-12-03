@@ -18,10 +18,10 @@ import pytest
 
 from minimax_games._native import star_realms as native
 from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.action import Action, Choose
+from minimax_games.games.star_realms.action import Action, Choose, PlayCard
 from minimax_games.games.star_realms.bots import HeuristicBot, greedy_move
 from minimax_games.games.star_realms.card import Card
-from minimax_games.games.star_realms.catalogue import CATALOGUE
+from minimax_games.games.star_realms.catalogue import CATALOGUE, SCOUT, VIPER
 from minimax_games.games.star_realms.effect import Choice
 from minimax_games.games.star_realms.state import (
     NO_FACTIONS_PLAYED,
@@ -202,6 +202,10 @@ def _play(seed: int, choose: Chooser, max_turns: int) -> tuple[GameState, int]:
         assert sampled.state() == snapshot(world), f"sampled world differs: {where}"
         if not actions or state.turn > max_turns:
             return state, len(taken)
+        if rules._hand_discard_ahead(state) and any(
+            isinstance(a, PlayCard) and a.card in (SCOUT, VIPER) for a in actions
+        ):
+            _TAKEN["held for recycling"] += 1
         action = choose(state, actions, game)
         state = rules.advance(state, action)
         game.advance(native_action(action))
@@ -210,7 +214,9 @@ def _play(seed: int, choose: Chooser, max_turns: int) -> tuple[GameState, int]:
 
 
 _TAKEN: Counter[str] = Counter()
-"""How often each kind of action was taken across the games played."""
+"""How often each kind of action was taken across the games played, and how
+often Scouts or Vipers waited in hand for a Recycling Station ("held for
+recycling", `rules._hand_discard_ahead`)."""
 
 
 def _greedy(state: GameState, actions: tuple[Action, ...], game: native.Game) -> Action:
@@ -238,6 +244,8 @@ def test_random_games_match_the_python_engine_and_take_every_kind_of_action():
         _play(seed, _random(seed), RANDOM_MAX_TURNS)
     kinds = {variant.__name__ for variant in get_args(Action.__value__)}
     assert kinds - _TAKEN.keys() == set()
+    # Ships waited for a Recycling Station, and both engines agreed.
+    assert _TAKEN["held for recycling"] > 0
 
 
 def test_a_sampled_world_has_the_view():
