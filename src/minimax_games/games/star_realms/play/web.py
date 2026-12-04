@@ -30,6 +30,7 @@ from minimax_games.games.star_realms import rules
 from minimax_games.games.star_realms.bots import Bot
 from minimax_games.games.star_realms.play import game
 from minimax_games.games.star_realms.play.board import board
+from minimax_games.games.star_realms.play.engine import Engine
 from minimax_games.games.star_realms.view import observe
 
 STATIC = Path(__file__).parent / "static"
@@ -51,12 +52,14 @@ def create_app(
     bots: Mapping[str, Callable[[int], Bot]],
     new_seed: Callable[[], int],
     games: dict[str, game.Game],
+    engine: Engine | None,
 ) -> Starlette:
     """The app: games saved under `runs`, against the bots in `bots` (each
     built from a seed; the first is the new-game form's default), a fresh
     game's seed from `new_seed` when none is
     given. Games in progress are held in memory, in `games`, keyed by an id
-    in the URL."""
+    in the URL. Each saved game records `engine`, the commit it is played
+    on (None when it isn't known)."""
     lock = threading.Lock()
 
     def found(request: Request) -> game.Game:
@@ -81,7 +84,7 @@ def create_app(
         # tournament builds them, so the game replays on its own.
         bot = bots[name](int(seed) + 1 - int(seat))
         started = await run_in_threadpool(
-            game.start, int(seed), name, bot, int(seat), path
+            game.start, int(seed), name, bot, int(seat), path, engine
         )
         games[game_id] = started
         return RedirectResponse(f"/games/{game_id}", status_code=303)
