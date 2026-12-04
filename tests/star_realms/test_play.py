@@ -19,7 +19,8 @@ from minimax_games.games.star_realms.effect import (
     CopyShip,
     DrawPerFactionCard,
 )
-from minimax_games.games.star_realms.play.game import Game, replay
+from minimax_games.games.star_realms.play.engine import Engine
+from minimax_games.games.star_realms.play.game import Game, ReplayError, replay
 from minimax_games.games.star_realms.play.labels import colour, details, name
 from minimax_games.games.star_realms.play.main import Config, offered_bots, read_config
 from minimax_games.games.star_realms.play.web import create_app
@@ -32,8 +33,15 @@ BOTS = {"random": RandomBot, "heuristic": lambda seed: HeuristicBot()}
 OFFERED = re.compile(r'name="index" value="(\d+)"')
 
 
+ENGINE = Engine(commit="0123abc", dirty=False)
+"""The engine the test app says it runs on."""
+
+
 def client(
-    runs: Path, games: dict[str, Game] | None = None, seed: int = 7
+    runs: Path,
+    games: dict[str, Game] | None = None,
+    seed: int = 7,
+    engine: Engine | None = ENGINE,
 ) -> TestClient:
     return TestClient(
         create_app(
@@ -41,6 +49,7 @@ def client(
             bots=BOTS,
             new_seed=lambda: seed,
             games={} if games is None else games,
+            engine=engine,
         )
     )
 
@@ -432,7 +441,7 @@ def test_the_saved_game_replays_to_the_same_end_through_the_engine(
     (played,) = games.values()
     (saved,) = tmp_path.glob("*.jsonl")
 
-    replayed = replay(saved)
+    replayed = replay(saved, current=ENGINE)
 
     assert json.loads(saved.read_text().splitlines()[0])["manual"] is True
     assert replayed.seed == 11
@@ -440,6 +449,55 @@ def test_the_saved_game_replays_to_the_same_end_through_the_engine(
     assert replayed.seat == seat
     assert replayed.state == played.state
     assert rules.winner(replayed.state) == rules.winner(played.state)
+
+
+@pytest.mark.parametrize(
+    ("engine", "recorded"),
+    [
+        (Engine("0123abc", dirty=False), {"commit": "0123abc", "dirty": False}),
+        (Engine("4567def", dirty=True), {"commit": "4567def", "dirty": True}),
+        (None, None),
+    ],
+)
+def test_a_saved_game_records_the_engine_it_was_played_on(
+    tmp_path: Path, engine: Engine | None, recorded: dict[str, object] | None
+) -> None:
+    client(tmp_path, engine=engine).post(
+        "/games", data={"seed": "7", "seat": "0", "bot": "random"}
+    )
+    (saved,) = tmp_path.glob("*.jsonl")
+
+    assert json.loads(saved.read_text().splitlines()[0])["engine"] == recorded
+
+
+@pytest.mark.parametrize(
+    ("recorded", "named"),
+    [
+        ({"engine": {"commit": "0123abc", "dirty": False}}, "0123abc"),
+        ({"engine": {"commit": "0123abc", "dirty": True}}, "0123abc (dirty)"),
+        ({"engine": None}, "not recorded"),
+        ({}, "not recorded"),
+    ],
+)
+@pytest.mark.parametrize("index", [999, -1])
+def test_a_decision_no_longer_legal_names_the_file_line_and_both_engines(
+    tmp_path: Path, recorded: dict[str, object], named: str, index: int
+) -> None:
+    header = {"seed": 11, "bot": "random", "seat": 0, "manual": True, **recorded}
+    saved = tmp_path / "seed-11-old.jsonl"
+    saved.write_text(
+        "\n".join(json.dumps(line) for line in [header, {"index": 0}, {"index": index}])
+        + "\n"
+    )
+
+    with pytest.raises(ReplayError) as failed:
+        replay(saved, current=Engine("4567def", dirty=False))
+
+    message = str(failed.value)
+    assert str(saved) in message
+    assert "line 3" in message
+    assert f"played on {named}" in message
+    assert "this engine is 4567def" in message
 
 
 def test_a_game_saved_before_manual_play_still_replays(tmp_path: Path) -> None:
@@ -459,7 +517,7 @@ def test_a_game_saved_before_manual_play_still_replays(tmp_path: Path) -> None:
     saved = tmp_path / "old.jsonl"
     saved.write_text("\n".join(lines) + "\n")
 
-    assert replay(saved).state == state
+    assert replay(saved, current=ENGINE).state == state
 
 
 def test_an_abandoned_game_is_saved_as_far_as_it_went(tmp_path: Path) -> None:
@@ -470,7 +528,7 @@ def test_an_abandoned_game_is_saved_as_far_as_it_went(tmp_path: Path) -> None:
     (played,) = games.values()
     (saved,) = tmp_path.glob("*.jsonl")
 
-    assert replay(saved).state == played.state
+    assert replay(saved, current=ENGINE).state == played.state
 
 
 def test_the_config_comes_from_the_environment_with_local_defaults() -> None:
@@ -492,7 +550,11 @@ def test_the_bots_offered_are_the_champion_first_then_every_fair_bot() -> None:
 def test_the_champion_plays_its_turn_on_the_page(tmp_path: Path) -> None:
     games: dict[str, Game] = {}
     app = create_app(
-        runs=tmp_path, bots=offered_bots(), new_seed=lambda: 3, games=games
+        runs=tmp_path,
+        bots=offered_bots(),
+        new_seed=lambda: 3,
+        games=games,
+        engine=ENGINE,
     )
     page = TestClient(app).post(
         "/games", data={"seed": "3", "seat": "1", "bot": "planner:pf01"}

@@ -17,6 +17,7 @@ from pathlib import Path
 
 from minimax_games.games.star_realms.bots import BenchmarkBot, Bot
 from minimax_games.games.star_realms.cli import BENCHMARK_ONLY, BOTS, configured
+from minimax_games.games.star_realms.play import engine
 
 CHAMPION = "planner:pf01"
 """The bot offered first: the current champion (docs/star-realms.md)."""
@@ -64,6 +65,9 @@ def main() -> None:
         bots=offered_bots(),
         new_seed=lambda: random.randrange(2**31),
         games={},
+        # Read once: the engine serving the page is the one it was started
+        # with, whatever the checkout changes to after.
+        engine=engine.current(Path(__file__).parent),
     )
     print(f"Play at http://{config.host}:{config.port}/", flush=True)
     uvicorn.run(app, host=config.host, port=config.port)

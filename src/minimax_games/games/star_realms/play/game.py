@@ -11,12 +11,13 @@ the automatic ones in one click (docs/star-realms.md, Harness).
 """
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from minimax_games.games.star_realms import rules, transcript
 from minimax_games.games.star_realms.action import Action, EndTurn
 from minimax_games.games.star_realms.bots import Bot
+from minimax_games.games.star_realms.play.engine import Engine, named
 from minimax_games.games.star_realms.play.labels import describe
 from minimax_games.games.star_realms.state import GameState
 from minimax_games.games.star_realms.view import observe
@@ -41,16 +42,25 @@ class Game:
     bot_turn: list[str] = field(default_factory=list)
 
 
-def start(seed: int, bot_name: str, bot: Bot, seat: int, path: Path) -> Game:
+def start(
+    seed: int, bot_name: str, bot: Bot, seat: int, path: Path, engine: Engine | None
+) -> Game:
     """A new game dealt from `seed`, and the bot's first turn played (with
     automatic play) if it moves first, saved to `path` as it goes: a JSON
-    Lines file whose first line holds the seed, the bot, the person's seat
-    and `manual` (the person plays without automatic play), and each later
-    line one decision, by its index into
+    Lines file whose first line holds the seed, the bot, the person's seat,
+    `manual` (the person plays without automatic play) and `engine` (the
+    commit it is played on, null when not known), and each later line one
+    decision, by its index into
     `rules.legal_actions` (with the engine's description of it, for a
     reader)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    header = {"seed": seed, "bot": bot_name, "seat": seat, "manual": True}
+    header = {
+        "seed": seed,
+        "bot": bot_name,
+        "seat": seat,
+        "manual": True,
+        "engine": None if engine is None else asdict(engine),
+    }
     path.write_text(json.dumps(header) + "\n", encoding="utf-8")
     lines: list[str] = []
     state = _settle(rules.new_game(seed), seat, _recorder(seat, lines))
@@ -69,20 +79,41 @@ class Replayed:
     state: GameState
 
 
-def replay(path: Path) -> Replayed:
+class ReplayError(Exception):
+    """A saved game that doesn't replay on this engine: one of its decisions
+    is no longer a legal action, as when the rules changed after it was
+    played."""
+
+
+def replay(path: Path, *, current: Engine | None) -> Replayed:
     """The game saved at `path` (`start`), replayed through the engine from
     its seed and decisions, to where it ended or was left. A file whose
     header says `manual` was played as `start` plays now, the person's turns
     without automatic play; one without it (saved before the page had
-    manual play) had automatic play on both seats."""
+    manual play) had automatic play on both seats.
+
+    A decision that indexes past the legal actions raises `ReplayError`,
+    naming the file, the decision's line, the engine the file was played on
+    and `current`, the engine replaying it, so the reader knows which
+    commit to check out. (A decision still in range on changed rules can
+    name another action, and isn't detected.)"""
     header, *decisions = (
         json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
     )
     seat = header["seat"] if header.get("manual", False) else None
     state = _settle(rules.new_game(header["seed"]), seat)
-    for decision in decisions:
-        action = rules.legal_actions(state)[decision["index"]]
-        state = _settle(rules.apply(state, action), seat)
+    for line, decision in enumerate(decisions, start=2):
+        actions = rules.legal_actions(state)
+        index = decision["index"]
+        if not 0 <= index < len(actions):
+            played = header.get("engine")
+            raise ReplayError(
+                f"{path}, line {line}: decision {index} is not one of the"
+                f" {len(actions)} legal actions; the game was played on"
+                f" {named(None if played is None else Engine(**played))},"
+                f" this engine is {named(current, 'not a git checkout')}"
+            )
+        state = _settle(rules.apply(state, actions[index]), seat)
     return Replayed(header["seed"], header["bot"], header["seat"], state)
 
 
