@@ -6,46 +6,110 @@ from typing import ClassVar, Self
 
 import pytest
 
-from minimax_games.games.tic_tac_toe.node import Board, Move, Player
 from minimax_games.search.alphabeta import Table, alphabeta
 
 
-class ChildlessBoard(Board):
-    """A board that is not terminal but has no moves to make."""
+@dataclass
+class Pile:
+    """One pile of Nim: a move takes 1 to 3 stones, and whoever takes the
+    last one wins. A finished game scores the winner's `20 - len(moves)`
+    (positive for the maximiser), so a sooner win is worth more; a pile still
+    in play scores 1 for whoever wins it with best play, the side to move
+    winning unless the pile is a multiple of 4.
+    """
+
+    stones: int
+    maximising: bool = True
+    moves: list[int] = field(default_factory=list)
+    bound: int | None = None
+    """The score of a `minimum()` / `maximum()` sentinel."""
+
+    def __gt__(self, other: Self) -> bool:
+        return self.score() > other.score()
+
+    def __lt__(self, other: Self) -> bool:
+        return self.score() < other.score()
+
+    def __ge__(self, other: Self) -> bool:
+        return self.score() >= other.score()
+
+    def __le__(self, other: Self) -> bool:
+        return self.score() <= other.score()
+
+    def score(self) -> int:
+        if self.bound is not None:
+            return self.bound
+        mover_wins = self.stones % 4 != 0
+        sign = 1 if mover_wins == self.maximising else -1
+        return sign * (20 - len(self.moves)) if self.is_terminal() else sign
+
+    def is_terminal(self) -> bool:
+        return self.stones == 0
+
+    def take(self, n: int) -> Self:
+        return replace(
+            self,
+            stones=self.stones - n,
+            maximising=not self.maximising,
+            moves=[*self.moves, n],
+        )
+
+    def children(self) -> Iterator[Self]:
+        for n in range(1, min(3, self.stones) + 1):
+            yield self.take(n)
+
+    def is_maximising(self) -> bool:
+        return self.maximising
+
+    def minimum(self) -> Self:
+        return replace(self, bound=-1000)
+
+    def maximum(self) -> Self:
+        return replace(self, bound=1000)
+
+
+class ChildlessPile(Pile):
+    """A pile that is not terminal but has no moves to make."""
 
     def is_terminal(self) -> bool:
         return False
 
-    def children(self) -> Iterator[Board]:
+    def children(self) -> Iterator[Self]:
         yield from ()
 
 
 def test_childless_node_is_treated_as_a_leaf() -> None:
-    b = ChildlessBoard.from_string(None)
+    b = ChildlessPile(5)
 
     result = alphabeta(b, b.minimum(), b.maximum())
 
     assert result is b
 
 
-class ShallowBoard(Board):
-    """A board whose children are childless, so the tree is one move deep."""
+class ShallowPile(Pile):
+    """A pile whose children are childless, so the tree is one move deep:
+    once a move is made, the pile is not terminal but has no moves to make."""
 
-    def children(self) -> Iterator[Board]:
-        for child in super().children():
-            yield ChildlessBoard(child.board, child.player, child.moves, child.depth)
+    def is_terminal(self) -> bool:
+        return super().is_terminal() if not self.moves else False
+
+    def children(self) -> Iterator[Self]:
+        if not self.moves:
+            yield from super().children()
 
 
 def test_childless_children_are_scored_as_leaves() -> None:
-    b = ShallowBoard.from_string("xx.oo....")
+    """The childless children are not terminal, so each is scored as a pile
+    still in play: only taking 1 leaves the opponent a multiple of 4."""
+    b = ShallowPile(5)
 
     result = alphabeta(b, b.minimum(), b.maximum())
 
-    assert result.moves == [(0, 2)]
-    assert result.score() == 9
+    assert result.moves == [1]
+    assert result.score() == 1
 
 
-def minimax(node: Board) -> int:
+def minimax(node: Pile) -> int:
     """Brute-force minimax value, for checking alphabeta against."""
     if node.is_terminal():
         return node.score()
@@ -53,86 +117,58 @@ def minimax(node: Board) -> int:
     return max(values) if node.is_maximising() else min(values)
 
 
-def board_key(node: Board) -> Hashable:
-    """A tic-tac-toe position: the board and the side to move."""
-    return tuple(map(tuple, node.board)), node.player
+def pile_key(node: Pile) -> Hashable:
+    """A Nim position, and the number of moves made, which `score()` reads."""
+    return node.stones, node.maximising, len(node.moves)
 
 
-@pytest.mark.parametrize("key", [None, board_key])
-@pytest.mark.parametrize("depth", [None, 9])
+@pytest.mark.parametrize("key", [None, pile_key])
+@pytest.mark.parametrize("to_the_end", [False, True])
 @pytest.mark.parametrize("prune_on_ties", [True, False])
-@pytest.mark.parametrize(
-    ("position", "player"),
-    [
-        ("x...o...x", Player.O),
-        ("xo..x....", Player.O),
-        ("x.o.x...o", Player.X),
-        ("xo.x..o..", Player.X),
-        ("o.x.x....", Player.O),
-        ("xoxo.....", Player.X),
-        (".x..o.x..", Player.O),
-    ],
-)
-def test_tic_tac_toe_agrees_with_brute_force_minimax(
-    position: str,
-    player: Player,
+@pytest.mark.parametrize("maximising", [True, False])
+@pytest.mark.parametrize("stones", range(1, 11))
+def test_nim_agrees_with_brute_force_minimax(
+    stones: int,
+    maximising: bool,
     prune_on_ties: bool,
-    depth: int | None,
-    key: Callable[[Board], Hashable] | None,
+    to_the_end: bool,
+    key: Callable[[Pile], Hashable] | None,
 ) -> None:
-    """With no limit, or one past the end of the game, the search is exact,
-    with or without a transposition table."""
-    b = Board.from_string(position, player)
+    """With no limit, or one as deep as the longest game, the search is
+    exact, with or without a transposition table."""
+    b = Pile(stones, maximising)
 
     result = alphabeta(
         b,
         b.minimum(),
         b.maximum(),
         prune_on_ties=prune_on_ties,
-        depth=depth,
+        depth=stones if to_the_end else None,
         key=key,
     )
 
     assert result.score() == minimax(b)
-    assert minimax(b.move(result.moves[0])) == minimax(b)
+    assert minimax(b.take(result.moves[0])) == minimax(b)
 
 
 @pytest.mark.parametrize("prune_on_ties", [True, False])
 @pytest.mark.parametrize(
-    ("position", "player", "score", "moves"),
+    ("stones", "maximising", "score", "moves"),
     [
-        (
-            "x...o...x",
-            Player.O,
-            0,
-            [(0, 1), (2, 1), (2, 0), (0, 2), (1, 2), (1, 0)],
-        ),
-        ("xo..x....", Player.O, 6, [(2, 2), (1, 0), (0, 2), (1, 2)]),
-        ("x.o.x...o", Player.X, 0, [(1, 2), (1, 0), (0, 1), (2, 1), (2, 0)]),
-        ("xo.x..o..", Player.X, 7, [(1, 1), (0, 2), (1, 2)]),
-        (
-            "o.x.x....",
-            Player.O,
-            0,
-            [(2, 0), (1, 0), (1, 2), (0, 1), (2, 1), (2, 2)],
-        ),
-        ("xoxo.....", Player.X, 7, [(1, 1), (1, 2), (2, 0)]),
-        (
-            ".x..o.x..",
-            Player.O,
-            0,
-            [(0, 0), (2, 2), (2, 1), (0, 2), (1, 2), (1, 0)],
-        ),
+        (5, True, 17, [1, 1, 3]),
+        (7, False, -17, [3, 1, 3]),
+        (8, True, -16, [1, 3, 1, 3]),
+        (10, True, 15, [2, 1, 3, 1, 3]),
     ],
 )
-def test_tic_tac_toe_best_line_is_pinned(
-    position: str,
-    player: Player,
+def test_nim_best_line_is_pinned(
+    stones: int,
+    maximising: bool,
     score: int,
-    moves: list[tuple[int, int]],
+    moves: list[int],
     prune_on_ties: bool,
 ) -> None:
-    b = Board.from_string(position, player)
+    b = Pile(stones, maximising)
 
     result = alphabeta(b, b.minimum(), b.maximum(), prune_on_ties=prune_on_ties)
 
@@ -141,16 +177,16 @@ def test_tic_tac_toe_best_line_is_pinned(
 
 
 def test_result_keeps_the_concrete_node_type() -> None:
-    """Board-only attributes on the result type-check (ty runs over tests)."""
-    b = Board.from_string("xo.x..o..", Player.X)
+    """Pile-only attributes on the result type-check (ty runs over tests)."""
+    b = Pile(6)
 
     result = alphabeta(b, b.minimum(), b.maximum())
 
-    assert result.depth == len(result.moves)
-    assert result.board[1][1] == Player.X
+    assert result.stones == 0
+    assert result.take(0).moves == [*result.moves, 0]
 
 
-class UnscorableBoard(Board):
+class UnscorablePile(Pile):
     """A bound that fails if anything asks for its score."""
 
     def score(self) -> int:
@@ -159,60 +195,36 @@ class UnscorableBoard(Board):
 
 def test_terminal_node_does_not_score_the_bounds() -> None:
     """Returning a leaf needs no comparison, so the bounds go unscored."""
-    b = Board.from_string("xxxoo....", Player.X)
-    a = UnscorableBoard.from_string("ooo......")
-    z = UnscorableBoard.from_string("xxx......")
+    b = Pile(0, False, [3])
+    a = UnscorablePile(0)
+    z = UnscorablePile(0, False)
 
     assert alphabeta(b, a, z) is b
 
 
-class CountingBoard(Board):
-    """A board that records how often each position's lines are scanned."""
-
-    scans: ClassVar[Counter[tuple[Move, ...]]] = Counter()
-
-    def _scan_lines(self) -> int:
-        CountingBoard.scans[tuple(self.moves)] += 1
-        return super()._scan_lines()
-
-    def children(self) -> Iterator[Board]:
-        for child in super().children():
-            yield CountingBoard(child.board, child.player, child.moves, child.depth)
-
-
-def test_each_board_is_scored_at_most_once() -> None:
-    CountingBoard.scans.clear()
-    b = CountingBoard.from_string("xo.x..o..", Player.X)
-
-    result = alphabeta(b, b.minimum(), b.maximum())
-
-    assert result.score() == 7
-    assert CountingBoard.scans
-    assert max(CountingBoard.scans.values()) == 1
-
-
 @pytest.mark.parametrize("depth", [0, 1, 2, 3])
 def test_depth_limit_stops_the_search_that_many_plies_down(depth: int) -> None:
-    b = Board.from_string("x...o....", Player.X, depth=2)
+    b = Pile(10, moves=[1, 1])
 
     result = alphabeta(b, b.minimum(), b.maximum(), depth=depth)
 
-    assert result.depth <= b.depth + depth
+    assert len(result.moves) <= len(b.moves) + depth
 
 
 def test_depth_limit_scores_the_frontier_with_score() -> None:
     """At the limit, `score()` is the evaluation: one ply picks the best child."""
-    b = Board.from_string("x...o....", Player.X)
+    b = Pile(6)
 
     result = alphabeta(b, b.minimum(), b.maximum(), depth=1)
 
     assert len(result.moves) == 1
     assert not result.is_terminal()
     assert result.score() == max(child.score() for child in b.children())
+    assert result.moves == [2]
 
 
 def test_depth_zero_returns_the_node_itself() -> None:
-    b = Board.from_string("x...o....", Player.X)
+    b = Pile(6)
 
     assert alphabeta(b, b.minimum(), b.maximum(), depth=0) is b
 
