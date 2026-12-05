@@ -6,12 +6,12 @@ import random
 
 import pytest
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.action import Action, EndTurn, PlayCard
-from minimax_games.games.star_realms.bots import GreedyBot
-from minimax_games.games.star_realms.match import MatchTooLong, play_match
-from minimax_games.games.star_realms.planner import reveals
-from minimax_games.games.star_realms.sampled_worlds import (
+from star_realms_bot import rules
+from star_realms_bot.action import Action, EndTurn, PlayCard
+from star_realms_bot.bots import GreedyBot
+from star_realms_bot.match import MatchTooLong, play_match
+from star_realms_bot.planner import reveals
+from star_realms_bot.sampled_worlds import (
     Probe,
     Record,
     compare,
@@ -19,9 +19,9 @@ from minimax_games.games.star_realms.sampled_worlds import (
     measure,
     report,
 )
-from minimax_games.games.star_realms.state import GameState
-from minimax_games.games.star_realms.turn_sizes import turn_starts
-from minimax_games.games.star_realms.view import observe, sample_world
+from star_realms_bot.state import GameState
+from star_realms_bot.turn_sizes import turn_starts
+from star_realms_bot.view import observe, sample_world
 
 
 def test_when_every_world_is_the_same_more_of_them_never_change_the_line():

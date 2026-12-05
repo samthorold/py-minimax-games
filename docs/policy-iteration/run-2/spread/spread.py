@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from minimax_games.games.star_realms import features, iterate, selfplay, value
+from star_realms_bot import features, iterate, selfplay, value
 
 out = Path(sys.argv[1])
 games = int(sys.argv[2]) if len(sys.argv) > 2 else 300

@@ -1,4 +1,4 @@
-"""Self-play in Rust (`selfplay`, `minimax_games._native.star_realms.self_play`)
+"""Self-play in Rust (`selfplay`, `star_realms_bot._native.star_realms.self_play`)
 against the Python reference: the value's forward pass against numpy's, the
 training rows against `fit`'s, and the Rust planner's games against the
 Python planner's with the same model (docs/star-realms.md, Compiled engine:
@@ -10,14 +10,14 @@ import random
 import numpy as np
 import pytest
 
-from minimax_games._native import star_realms as native
-from minimax_games.games.star_realms import features, fit, value
-from minimax_games.games.star_realms.action import Action
-from minimax_games.games.star_realms.bots import Bot, GreedyBot, HeuristicBot
-from minimax_games.games.star_realms.match import play_match
-from minimax_games.games.star_realms.planner import PlannerBot, native_state
-from minimax_games.games.star_realms.rollout import SPAN
-from minimax_games.games.star_realms.selfplay import (
+from star_realms_bot import features, fit, value
+from star_realms_bot._native import star_realms as native
+from star_realms_bot.action import Action
+from star_realms_bot.bots import Bot, GreedyBot, HeuristicBot
+from star_realms_bot.match import play_match
+from star_realms_bot.planner import PlannerBot, native_state
+from star_realms_bot.rollout import SPAN
+from star_realms_bot.selfplay import (
     Pairing,
     Planner,
     Reply,
@@ -25,15 +25,15 @@ from minimax_games.games.star_realms.selfplay import (
     native_model,
     play,
 )
-from minimax_games.games.star_realms.turn_sizes import turn_starts
-from minimax_games.games.star_realms.value import (
+from star_realms_bot.turn_sizes import turn_starts
+from star_realms_bot.value import (
     LOGISTIC,
     Mlp,
     Model,
     ValueEvaluator,
     load,
 )
-from minimax_games.games.star_realms.view import View, observe, sample_world
+from star_realms_bot.view import View, observe, sample_world
 from tests.star_realms.test_native import native_action
 
 TOLERANCE = 1e-12

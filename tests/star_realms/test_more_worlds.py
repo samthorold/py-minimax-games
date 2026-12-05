@@ -3,8 +3,8 @@ itself at fewer (`more_worlds`)."""
 
 import functools
 
-from minimax_games.games.star_realms import more_worlds
-from minimax_games.games.star_realms.sprt import Check, Hypothesis, Sprt
+from star_realms_bot import more_worlds
+from star_realms_bot.sprt import Check, Hypothesis, Sprt
 
 
 def _match(seeds: range) -> more_worlds.Tally:

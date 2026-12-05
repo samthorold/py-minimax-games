@@ -4,8 +4,8 @@
 import numpy as np
 import pytest
 
-from minimax_games.games.star_realms import fit, td
-from minimax_games.games.star_realms.value import load
+from star_realms_bot import fit, td
+from star_realms_bot.value import load
 
 # two games: game 0 of three states, won by the player who ended the last
 # (so the labels alternate 1, 0, 1), game 1 of two states, lost by the player

@@ -4,8 +4,8 @@ from collections import Counter
 
 import pytest
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.action import (
+from star_realms_bot import rules
+from star_realms_bot.action import (
     Acquire,
     AcquireFreeShip,
     AcquireOnTop,
@@ -26,8 +26,8 @@ from minimax_games.games.star_realms.action import (
     UseAlly,
     UseBase,
 )
-from minimax_games.games.star_realms.card import Card, CardType
-from minimax_games.games.star_realms.catalogue import (
+from star_realms_bot.card import Card, CardType
+from star_realms_bot.catalogue import (
     CATALOGUE,
     EXPLORER,
     PLAYABLE_TRADE_DECK,
@@ -36,7 +36,7 @@ from minimax_games.games.star_realms.catalogue import (
     VIPER,
     playable_deck,
 )
-from minimax_games.games.star_realms.effect import (
+from star_realms_bot.effect import (
     AcquireShipFreeOnTop,
     Authority,
     Choice,
@@ -52,7 +52,7 @@ from minimax_games.games.star_realms.effect import (
     ScrapTradeRow,
     Trade,
 )
-from minimax_games.games.star_realms.state import GameState
+from star_realms_bot.state import GameState
 
 
 def test_opening_hands_are_three_for_first_player_and_five_for_second():

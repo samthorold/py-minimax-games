@@ -1,7 +1,7 @@
 import pytest
 
-from minimax_games.games.star_realms.evaluate import WEIGHTS, Weights
-from minimax_games.games.star_realms.tune import (
+from star_realms_bot.evaluate import WEIGHTS, Weights
+from star_realms_bot.tune import (
     TrialCache,
     compare,
     decision_states,

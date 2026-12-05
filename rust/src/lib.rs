@@ -1,5 +1,5 @@
-//! Compiled game engines for `minimax_games`, built by maturin as the
-//! extension module `minimax_games._native` (docs/star-realms.md, "Compiled
+//! Compiled game engines for `star_realms_bot`, built by maturin as the
+//! extension module `star_realms_bot._native` (docs/star-realms.md, "Compiled
 //! engine"). The engines are plain Rust, tested by `cargo test`; the Python
 //! boundary is behind the `python` feature, which maturin turns on.
 

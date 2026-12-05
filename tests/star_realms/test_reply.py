@@ -5,8 +5,8 @@ import functools
 
 import numpy as np
 
-from minimax_games.games.star_realms import reply
-from minimax_games.games.star_realms.selfplay import Reply
+from star_realms_bot import reply
+from star_realms_bot.selfplay import Reply
 
 
 @functools.cache

@@ -6,8 +6,8 @@ from collections.abc import Callable
 
 import pytest
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.action import (
+from star_realms_bot import rules
+from star_realms_bot.action import (
     Acquire,
     Action,
     Choose,
@@ -18,15 +18,15 @@ from minimax_games.games.star_realms.action import (
     UseAlly,
     UseBase,
 )
-from minimax_games.games.star_realms.card import Card
-from minimax_games.games.star_realms.catalogue import CATALOGUE, SCOUT, VIPER
-from minimax_games.games.star_realms.effect import (
+from star_realms_bot.card import Card
+from star_realms_bot.catalogue import CATALOGUE, SCOUT, VIPER
+from star_realms_bot.effect import (
     Authority,
     Combat,
     DiscardThenDraw,
     Trade,
 )
-from minimax_games.games.star_realms.state import GameState, PlayerState
+from star_realms_bot.state import GameState, PlayerState
 
 
 def with_hand(state: GameState, *hand: Card) -> GameState:

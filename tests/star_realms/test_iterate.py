@@ -14,9 +14,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from minimax_games.games.star_realms import features, iterate, td, value
-from minimax_games.games.star_realms.iterate import Settings
-from minimax_games.games.star_realms.sprt import Hypothesis, Sprt
+from star_realms_bot import features, iterate, td, value
+from star_realms_bot.iterate import Settings
+from star_realms_bot.sprt import Hypothesis, Sprt
 
 TINY = Settings(
     train_games=12,
@@ -542,7 +542,7 @@ def test_td_targets_need_rounds_that_saved_games_and_positions(tmp_path: Path):
 def _state_rows() -> tuple[np.ndarray, np.ndarray]:
     """Real rows (counts) from a few heuristic games: the extra features
     divide by pool sizes, which random rows don't respect."""
-    from minimax_games.games.star_realms.fit import dataset
+    from star_realms_bot.fit import dataset
 
     data = dataset(range(6))
     return data.x, data.y

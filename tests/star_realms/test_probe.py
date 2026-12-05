@@ -5,11 +5,11 @@ judgement makes of the difference."""
 import numpy as np
 import pytest
 
-from minimax_games._native import star_realms as native
-from minimax_games.games.star_realms import features, fit, probe, selfplay
-from minimax_games.games.star_realms.catalogue import CATALOGUE
-from minimax_games.games.star_realms.state import GameState
-from minimax_games.games.star_realms.value import load
+from star_realms_bot import features, fit, probe, selfplay
+from star_realms_bot._native import star_realms as native
+from star_realms_bot.catalogue import CATALOGUE
+from star_realms_bot.state import GameState
+from star_realms_bot.value import load
 
 
 def _moved(state: GameState, name: str) -> GameState:

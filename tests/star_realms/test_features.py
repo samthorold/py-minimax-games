@@ -2,11 +2,11 @@ import random
 
 import numpy as np
 
-from minimax_games.games.star_realms import features, rules
-from minimax_games.games.star_realms.action import EndTurn
-from minimax_games.games.star_realms.catalogue import CATALOGUE
-from minimax_games.games.star_realms.fit import boundaries
-from minimax_games.games.star_realms.state import GameState
+from star_realms_bot import features, rules
+from star_realms_bot.action import EndTurn
+from star_realms_bot.catalogue import CATALOGUE
+from star_realms_bot.fit import boundaries
+from star_realms_bot.state import GameState
 
 
 def boundary_states(seeds: range) -> list[GameState]:

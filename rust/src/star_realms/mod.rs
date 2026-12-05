@@ -1,4 +1,4 @@
-//! Star Realms: a port of the Python engine (`minimax_games.games.star_realms`),
+//! Star Realms: a port of the Python engine (`star_realms_bot`),
 //! which stays the reference.
 
 pub mod bots;

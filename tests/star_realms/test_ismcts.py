@@ -3,20 +3,20 @@ from dataclasses import replace
 
 import pytest
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.action import AttackPlayer, EndTurn
-from minimax_games.games.star_realms.bots import GreedyBot
-from minimax_games.games.star_realms.catalogue import CATALOGUE, STARTING_DECK
-from minimax_games.games.star_realms.ismcts import IsmctsBot, StarRealms
-from minimax_games.games.star_realms.match import MatchTooLong, play_match
-from minimax_games.games.star_realms.rollout import (
+from star_realms_bot import rules
+from star_realms_bot.action import AttackPlayer, EndTurn
+from star_realms_bot.bots import GreedyBot
+from star_realms_bot.catalogue import CATALOGUE, STARTING_DECK
+from star_realms_bot.ismcts import IsmctsBot, StarRealms
+from star_realms_bot.match import MatchTooLong, play_match
+from star_realms_bot.rollout import (
     SCALE,
     heuristic,
     playout,
     win_probability,
 )
-from minimax_games.games.star_realms.state import GameState, PlayerState
-from minimax_games.games.star_realms.view import observe
+from star_realms_bot.state import GameState, PlayerState
+from star_realms_bot.view import observe
 
 
 def lethal() -> GameState:

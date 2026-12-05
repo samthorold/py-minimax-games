@@ -1,15 +1,15 @@
 import numpy as np
 import pytest
 
-from minimax_games.games.star_realms import features
-from minimax_games.games.star_realms.fit import (
+from star_realms_bot import features
+from star_realms_bot.fit import (
     Settings,
     boundaries,
     dataset,
     report,
     run,
 )
-from minimax_games.games.star_realms.rollout import SCALE, win_probability
+from star_realms_bot.rollout import SCALE, win_probability
 
 
 def test_a_game_gives_each_turn_boundary_and_who_won():

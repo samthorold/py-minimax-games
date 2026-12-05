@@ -3,9 +3,9 @@ import dataclasses
 
 import pytest
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.catalogue import EXPLORER
-from minimax_games.games.star_realms.state import PlayerState
+from star_realms_bot import rules
+from star_realms_bot.catalogue import EXPLORER
+from star_realms_bot.state import PlayerState
 
 
 def changed(value):

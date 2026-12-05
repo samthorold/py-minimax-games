@@ -8,9 +8,9 @@ import math
 import numpy as np
 import pytest
 
-from minimax_games.games.star_realms import diagnostics, features, gap
-from minimax_games.games.star_realms.selfplay import Examined, Pairing, Planner
-from minimax_games.games.star_realms.value import load
+from star_realms_bot import diagnostics, features, gap
+from star_realms_bot.selfplay import Examined, Pairing, Planner
+from star_realms_bot.value import load
 
 _COLUMN = {name: i for i, name in enumerate(features.NAMES)}
 

@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from minimax_games.games.star_realms import population
-from minimax_games.games.star_realms.cli import main
-from minimax_games.games.star_realms.sprt import wilson
+from star_realms_bot import population
+from star_realms_bot.cli import main
+from star_realms_bot.sprt import wilson
 
 TINY = {"worlds": 1, "budget": 60, "threads": 2}
 """Plans of a few states, so a tiny match takes well under a second."""

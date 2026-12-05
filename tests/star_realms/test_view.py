@@ -2,8 +2,8 @@ import dataclasses
 import random
 from collections import Counter
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.action import (
+from star_realms_bot import rules
+from star_realms_bot.action import (
     AcquireOnTop,
     Copy,
     EndTurn,
@@ -11,10 +11,10 @@ from minimax_games.games.star_realms.action import (
     ScrapTradeRowCard,
     UseAlly,
 )
-from minimax_games.games.star_realms.bots import RandomBot
-from minimax_games.games.star_realms.catalogue import CATALOGUE, EXPLORER
-from minimax_games.games.star_realms.state import GameState, PlayerState
-from minimax_games.games.star_realms.view import observe, sample_world
+from star_realms_bot.bots import RandomBot
+from star_realms_bot.catalogue import CATALOGUE, EXPLORER
+from star_realms_bot.state import GameState, PlayerState
+from star_realms_bot.view import observe, sample_world
 
 
 def midgame(seed: int, moves: int = 60) -> GameState:

@@ -6,7 +6,7 @@ from typing import ClassVar, Self
 
 import pytest
 
-from minimax_games.search.alphabeta import Table, alphabeta
+from star_realms_bot.search.alphabeta import Table, alphabeta
 
 
 @dataclass

@@ -45,82 +45,82 @@ tasks:
   play:
     desc: "Star Realms: play a bot (the champion by default) on a local web page, games saved to runs/play: task play, then open the printed URL (PLAY_PORT, PLAY_HOST, PLAY_RUNS to change)"
     cmds:
-      - uv run python -m minimax_games.games.star_realms.play.main
+      - uv run python -m star_realms_bot.play.main
 
   bench:
     desc: "Benchmark the cheat's search (nodes/sec): task bench -- [--states] [--max-nodes N] [--budget N]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms bench {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot bench {{.CLI_ARGS}}
 
   turn-sizes:
     desc: "Count each turn's distinct ends in heuristic games: task turn-sizes -- [--games N] [--max-states N] [--jobs N]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms turn-sizes {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot turn-sizes {{.CLI_ARGS}}
 
   worlds:
     desc: "Does the champion's plan change with more sampled worlds, and a paired match: task worlds -- [--games N] [--match-seeds N] [--jobs N]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms worlds {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot worlds {{.CLI_ARGS}}
 
   examine:
     desc: "Does examining more change the champion's plan where its budget runs out, and a paired match: task examine -- [--games N] [--match-seeds N] [--jobs N]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms examine {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot examine {{.CLI_ARGS}}
 
   reply:
     desc: "Does looking through the opponent's reply change the champion's choice: a paired match against 16 worlds (minutes): task reply -- [--seeds N] [--base-seed N] [--threads N]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms reply {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot reply {{.CLI_ARGS}}
 
   regret:
     desc: "Where the champion's own choices lose win chance, by kind of decision, measured with rollouts (minutes): task regret -- [--games N] [--per-game N] [--threads N] [--pair N] [--out FILE]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms regret {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot regret {{.CLI_ARGS}}
 
   settle-worlds:
     desc: "Settle 16 worlds against 4 with an SPRT, in batches of seeds (minutes): task settle-worlds -- [--batch N] [--cap N] [--threads N]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms settle-worlds {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot settle-worlds {{.CLI_ARGS}}
 
   profile:
     desc: "Profile the cheat's budgeted decisions, report in profiles/: task profile -- [--budget N] [--game-turns N]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms profile {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot profile {{.CLI_ARGS}}
 
   tune:
     desc: "Tune evaluate's weights by tournament (hours at the defaults): task tune -- [--fields W ...] [--games N] [--jobs N] [--cache FILE] [--screen]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms tune {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot tune {{.CLI_ARGS}}
 
   fit:
     desc: "Fit learned values to heuristic-vs-heuristic games and gate them against evaluate (under a minute at the defaults): task fit -- [--games N] [--jobs N] [--save DIR]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms fit {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot fit {{.CLI_ARGS}}
 
   probe:
     desc: "Star Realms: probe the champion's judgement, positions from its games (about 3 minutes at the defaults): task probe -- synergy|faction-pair|denial|investment [--model NAME] [--games N] [--threads N]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms probe {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot probe {{.CLI_ARGS}}
 
   record:
     desc: "Star Realms: play the champion's games once, into runs/recordings, for the probes or gap and diagnose to read with --recording (minutes): task record -- --mix self-play|policy-iteration [--champion NAME] [--games N] [--base-seed N] [--threads N] [--out FILE]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms record {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot record {{.CLI_ARGS}}
 
   iterate:
     desc: "Policy iteration, resumable, into runs/iterate (about 30 minutes at the defaults): task iterate -- [--out DIR] [--threads N] [--rounds N] [--hours H]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms iterate {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot iterate {{.CLI_ARGS}}
 
   population:
     desc: "Play a player against the reference population, per-seed results into runs/population/<player> (minutes): task population -- PLAYER [--threads N] [--paired docs/population/pf01]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms population {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot population {{.CLI_ARGS}}
 
   native-bench:
     desc: "Time the Rust engine: full-deck greedy games/s, advance calls/s and heuristic games/s: task native-bench -- [--games N]"
     cmds:
-      - uv run python -m minimax_games.games.star_realms native-bench {{.CLI_ARGS}}
+      - uv run python -m star_realms_bot native-bench {{.CLI_ARGS}}
 
   cargo-test:
     desc: Run the Rust engine's own tests (cargo test)

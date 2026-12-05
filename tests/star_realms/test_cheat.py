@@ -4,23 +4,23 @@ from typing import ClassVar, Self
 
 import pytest
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.action import Action, AttackPlayer
-from minimax_games.games.star_realms.bench import position, turn_tree
-from minimax_games.games.star_realms.bots import GreedyBot
-from minimax_games.games.star_realms.catalogue import CATALOGUE, STARTING_DECK
-from minimax_games.games.star_realms.cheat import (
+from star_realms_bot import rules
+from star_realms_bot.action import Action, AttackPlayer
+from star_realms_bot.bench import position, turn_tree
+from star_realms_bot.bots import GreedyBot
+from star_realms_bot.catalogue import CATALOGUE, STARTING_DECK
+from star_realms_bot.cheat import (
     BUDGET,
     CheatBot,
     Decision,
     decide,
     search,
 )
-from minimax_games.games.star_realms.evaluate import WEIGHTS, Linear, Weights
-from minimax_games.games.star_realms.match import MatchTooLong, play_match
-from minimax_games.games.star_realms.node import StarRealmsNode, transposition_key
-from minimax_games.games.star_realms.rollout import Rollout
-from minimax_games.games.star_realms.state import GameState, PlayerState
+from star_realms_bot.evaluate import WEIGHTS, Linear, Weights
+from star_realms_bot.match import MatchTooLong, play_match
+from star_realms_bot.node import StarRealmsNode, transposition_key
+from star_realms_bot.rollout import Rollout
+from star_realms_bot.state import GameState, PlayerState
 
 
 def mid_turn(combat: int, trade: int, opponent_authority: int) -> GameState:

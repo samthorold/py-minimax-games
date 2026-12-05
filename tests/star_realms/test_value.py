@@ -3,12 +3,12 @@ from functools import partial
 import numpy as np
 import pytest
 
-from minimax_games.games.star_realms import features, rules, value
-from minimax_games.games.star_realms.action import EndTurn
-from minimax_games.games.star_realms.evaluate import WIN
-from minimax_games.games.star_realms.rollout import SPAN
-from minimax_games.games.star_realms.state import PlayerState
-from minimax_games.games.star_realms.value import (
+from star_realms_bot import features, rules, value
+from star_realms_bot.action import EndTurn
+from star_realms_bot.evaluate import WIN
+from star_realms_bot.rollout import SPAN
+from star_realms_bot.state import PlayerState
+from star_realms_bot.value import (
     LOGISTIC,
     Form,
     Mlp,
@@ -232,7 +232,7 @@ def test_fit_ensemble_fits_one_member_per_seed():
 
 
 def state_rows(games: range = range(2)) -> tuple[np.ndarray, np.ndarray]:
-    from minimax_games.games.star_realms.fit import dataset
+    from star_realms_bot.fit import dataset
 
     data = dataset(games)
     return data.x, data.y

@@ -2,7 +2,7 @@
 
 Seeded bot-vs-bot results, one entry per milestone (see [the design](star-realms.md)). Each entry is reproducible: the same command gives the same wins, seats, turns and unfinished games; only the timings vary.
 
-How to read them: game `i` uses seed `base_seed + i`; bot A moves first in even games and bot B in odd ones, so each bot has half the first-player games. "As 1st" and "As 2nd" are a bot's wins as first and second player. A game that passes `--max-turns` is **unfinished**: it counts in no win rate, and win rates are out of the finished games. ms/move is the mean time inside the bot's `choose`, per decision (automatic plays aren't decisions). Any single game replays with `python -m minimax_games.games.star_realms --seed <seed> --bots <first> <second> --log`.
+How to read them: game `i` uses seed `base_seed + i`; bot A moves first in even games and bot B in odd ones, so each bot has half the first-player games. "As 1st" and "As 2nd" are a bot's wins as first and second player. A game that passes `--max-turns` is **unfinished**: it counts in no win rate, and win rates are out of the finished games. ms/move is the mean time inside the bot's `choose`, per decision (automatic plays aren't decisions). Any single game replays with `python -m star_realms_bot --seed <seed> --bots <first> <second> --log`.
 
 ## Milestone 1: engine core and baselines
 
@@ -13,7 +13,7 @@ How to read them: game `i` uses seed `base_seed + i`; bot A moves first in even 
 
 ### greedy vs random
 
-`python -m minimax_games.games.star_realms tournament --bots greedy random --games 500`
+`python -m star_realms_bot tournament --bots greedy random --games 500`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -26,7 +26,7 @@ Greedy wins every game.
 
 ### greedy vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots greedy greedy --games 500`
+`python -m star_realms_bot tournament --bots greedy greedy --games 500`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -39,7 +39,7 @@ The first player won 252/500 (50.4%): no measurable seat advantage for greedy pl
 
 ### random vs random
 
-`python -m minimax_games.games.star_realms tournament --bots random random --games 500 --max-turns 1000`
+`python -m star_realms_bot tournament --bots random random --games 500 --max-turns 1000`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -57,7 +57,7 @@ The first player won 242/492 (49.2%). Random games are long (finished games ran 
 - Budget: at most 200,000 nodes per search; a search past it is stopped and its nodes read `>200000`.
 - Machine: Apple M1 MacBook, 8 GB, macOS (Darwin 25.2), CPython 3.14.0.
 
-`python -m minimax_games.games.star_realms bench` (or `task bench`) searches each position with the cheat's search (`cheat.search`, alpha-beta with `ends_turn`) at horizons of 1 and 2 turns. A position `seed:turn` is the first decision of `turn` in the greedy-vs-greedy game from `seed` (seed 1's game lasts 23 turns, seed 2's 27), so the node counts are the same on every run; only the timings vary. ms is the time of that one decision (or until it was stopped). `--states` also counts distinct states (it hashes every state, so the timings below are from the run without it), plus an exact count of each position's whole first turn.
+`python -m star_realms_bot bench` (or `task bench`) searches each position with the cheat's search (`cheat.search`, alpha-beta with `ends_turn`) at horizons of 1 and 2 turns. A position `seed:turn` is the first decision of `turn` in the greedy-vs-greedy game from `seed` (seed 1's game lasts 23 turns, seed 2's 27), so the node counts are the same on every run; only the timings vary. ms is the time of that one decision (or until it was stopped). `--states` also counts distinct states (it hashes every state, so the timings below are from the run without it), plus an exact count of each position's whole first turn.
 
 | Position | Horizon | Nodes | Distinct states | nodes/s | ms |
 |---|---|---|---|---|---|
@@ -155,7 +155,7 @@ Each decision now deepens one turn at a time (`cheat.decide`): it searches 1 tur
 
 ### Budgeted decisions at the benchmark positions
 
-`python -m minimax_games.games.star_realms bench --budget <N>` times the cheat's decision at each benchmark position (the start of a turn, the hardest decision of a turn). Depth is the deepest search that finished: 2, 1, or 0 for neither.
+`python -m star_realms_bot bench --budget <N>` times the cheat's decision at each benchmark position (the start of a turn, the hardest decision of a turn). Depth is the deepest search that finished: 2, 1, or 0 for neither.
 
 | Budget | 2 turns | 1 turn | Neither | nodes/s | ms per decision |
 |---|---|---|---|---|---|
@@ -223,7 +223,7 @@ Ordering the root moves by the previous iteration's best move (searching it firs
 
 ### heuristic vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots heuristic greedy --games 500`
+`python -m star_realms_bot tournament --bots heuristic greedy --games 500`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -234,7 +234,7 @@ Ordering the root moves by the previous iteration's best move (searching it firs
 
 ### cheat vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots cheat greedy --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots cheat greedy --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -245,7 +245,7 @@ Ordering the root moves by the previous iteration's best move (searching it firs
 
 ### cheat vs heuristic
 
-`python -m minimax_games.games.star_realms tournament --bots cheat heuristic --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots cheat heuristic --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -267,7 +267,7 @@ Ordering the root moves by the previous iteration's best move (searching it firs
 - Workload: the cheat's real one at its defaults (2-turn horizon, 5,000 nodes per decision): its budgeted decisions at the 8 benchmark positions and its 11 decisions in turns 1-6 of seed 0's cheat-vs-heuristic game, 19 decisions and 37,838 nodes in all.
 - Machine: Apple M1 MacBook, 8 GB, macOS (Darwin 25.2), CPython 3.14.0.
 
-`python -m minimax_games.games.star_realms profile` (or `task profile`) runs it under `cProfile` and writes the report to `profiles/profile.txt` (see the README's Development section for how to read it). Without the profiler the workload takes 2.8 s (13,700 nodes/s, 73 µs per node); under it, 8.8 s (3.2x). Call counts are exact and the same on every run; the times below are the profiler's, so compare them with each other (two runs agreed to within 0.1 point on every share).
+`python -m star_realms_bot profile` (or `task profile`) runs it under `cProfile` and writes the report to `profiles/profile.txt` (see the README's Development section for how to read it). Without the profiler the workload takes 2.8 s (13,700 nodes/s, 73 µs per node); under it, 8.8 s (3.2x). Call counts are exact and the same on every run; the times below are the profiler's, so compare them with each other (two runs agreed to within 0.1 point on every share).
 
 ### Where the time goes
 
@@ -312,7 +312,7 @@ PyPy has no 3.13, and the project requires `>=3.13`, so PyPy ran from a copy of 
 uv python install pypy-3.12.14
 # in a copy of the repo, with requires-python lowered to ">=3.12"
 UV_PROJECT_ENVIRONMENT=<copy>/.venv-pypy uv sync --python pypy@3.12
-UV_PROJECT_ENVIRONMENT=<copy>/.venv-pypy uv run --frozen python -m minimax_games.games.star_realms <command>
+UV_PROJECT_ENVIRONMENT=<copy>/.venv-pypy uv run --frozen python -m star_realms_bot <command>
 ```
 
 Lowering `requires-python` is the only change PyPy needs: every dependency installs, superenums and the dev tools included (ruff, ty, actionlint and shellcheck ship platform binaries, not CPython extensions), and no code uses anything newer than 3.12. The CPython side ran the same commands with plain `uv run` in the repo.
@@ -515,7 +515,7 @@ Intervals are 95% **Wilson** score intervals on the win rate of the finished gam
 
 ### sampler vs heuristic
 
-`python -m minimax_games.games.star_realms tournament --bots sampler heuristic --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots sampler heuristic --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -526,7 +526,7 @@ Intervals are 95% **Wilson** score intervals on the win rate of the finished gam
 
 ### sampler vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots sampler greedy --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots sampler greedy --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -537,7 +537,7 @@ Intervals are 95% **Wilson** score intervals on the win rate of the finished gam
 
 ### sampler vs cheat
 
-`python -m minimax_games.games.star_realms tournament --bots sampler cheat --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots sampler cheat --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -548,7 +548,7 @@ Intervals are 95% **Wilson** score intervals on the win rate of the finished gam
 
 ### K sweep against the heuristic
 
-The same 5,000-node total, split over K worlds: `python -m minimax_games.games.star_realms tournament --bots sampler heuristic --games 500 --jobs 3 --worlds K`. K = 4 is the main ladder's pairing above. All three ran the full 500 games (no departure).
+The same 5,000-node total, split over K worlds: `python -m star_realms_bot tournament --bots sampler heuristic --games 500 --jobs 3 --worlds K`. K = 4 is the main ladder's pairing above. All three ran the full 500 games (no departure).
 
 | K | Nodes per world | Wins | Win% | 95% interval | As 1st | As 2nd | ms/move | Mean turns | Wall time |
 |---|---|---|---|---|---|---|---|---|---|
@@ -586,7 +586,7 @@ The regression check for a card slice: 500 games each of heuristic vs greedy and
 
 ### heuristic vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots heuristic greedy --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots heuristic greedy --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -597,7 +597,7 @@ The regression check for a card slice: 500 games each of heuristic vs greedy and
 
 ### greedy vs random
 
-`python -m minimax_games.games.star_realms tournament --bots greedy random --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots greedy random --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -608,7 +608,7 @@ The regression check for a card slice: 500 games each of heuristic vs greedy and
 
 ### cheat vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots cheat greedy --games 100 --jobs 3`
+`python -m star_realms_bot tournament --bots cheat greedy --games 100 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -637,7 +637,7 @@ Raw outputs (not committed): `heuristic-greedy-500.txt`, `greedy-random-500.txt`
 
 ### heuristic vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots heuristic greedy --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots heuristic greedy --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -648,7 +648,7 @@ Raw outputs (not committed): `heuristic-greedy-500.txt`, `greedy-random-500.txt`
 
 ### greedy vs random
 
-`python -m minimax_games.games.star_realms tournament --bots greedy random --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots greedy random --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -659,7 +659,7 @@ Raw outputs (not committed): `heuristic-greedy-500.txt`, `greedy-random-500.txt`
 
 ### cheat vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots cheat greedy --games 100 --jobs 3`
+`python -m star_realms_bot tournament --bots cheat greedy --games 100 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -690,7 +690,7 @@ Raw outputs (not committed): `scrap/heuristic-greedy-500.txt`, `scrap/greedy-ran
 
 ### heuristic vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots heuristic greedy --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots heuristic greedy --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -701,7 +701,7 @@ Raw outputs (not committed): `scrap/heuristic-greedy-500.txt`, `scrap/greedy-ran
 
 ### greedy vs random
 
-`python -m minimax_games.games.star_realms tournament --bots greedy random --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots greedy random --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -712,7 +712,7 @@ Raw outputs (not committed): `scrap/heuristic-greedy-500.txt`, `scrap/greedy-ran
 
 ### cheat vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots cheat greedy --games 100 --jobs 3`
+`python -m star_realms_bot tournament --bots cheat greedy --games 100 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -743,7 +743,7 @@ Raw outputs (not committed): `destroy/heuristic-greedy-500.txt`, `destroy/greedy
 
 ### heuristic vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots heuristic greedy --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots heuristic greedy --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -754,7 +754,7 @@ Raw outputs (not committed): `destroy/heuristic-greedy-500.txt`, `destroy/greedy
 
 ### greedy vs random
 
-`python -m minimax_games.games.star_realms tournament --bots greedy random --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots greedy random --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -765,7 +765,7 @@ Raw outputs (not committed): `destroy/heuristic-greedy-500.txt`, `destroy/greedy
 
 ### cheat vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots cheat greedy --games 100 --jobs 3`
+`python -m star_realms_bot tournament --bots cheat greedy --games 100 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -796,7 +796,7 @@ Raw outputs (not committed): `rowscrap/heuristic-greedy-500.txt`, `rowscrap/gree
 
 ### heuristic vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots heuristic greedy --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots heuristic greedy --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -807,7 +807,7 @@ Raw outputs (not committed): `rowscrap/heuristic-greedy-500.txt`, `rowscrap/gree
 
 ### greedy vs random
 
-`python -m minimax_games.games.star_realms tournament --bots greedy random --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots greedy random --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -818,7 +818,7 @@ Raw outputs (not committed): `rowscrap/heuristic-greedy-500.txt`, `rowscrap/gree
 
 ### cheat vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots cheat greedy --games 100 --jobs 3`
+`python -m star_realms_bot tournament --bots cheat greedy --games 100 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -849,7 +849,7 @@ Raw outputs (not committed): `choice/heuristic-greedy-500.txt`, `choice/greedy-r
 
 ### heuristic vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots heuristic greedy --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots heuristic greedy --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -860,7 +860,7 @@ Raw outputs (not committed): `choice/heuristic-greedy-500.txt`, `choice/greedy-r
 
 ### greedy vs random
 
-`python -m minimax_games.games.star_realms tournament --bots greedy random --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots greedy random --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -871,7 +871,7 @@ Raw outputs (not committed): `choice/heuristic-greedy-500.txt`, `choice/greedy-r
 
 ### cheat vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots cheat greedy --games 100 --jobs 3`
+`python -m star_realms_bot tournament --bots cheat greedy --games 100 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -902,7 +902,7 @@ Raw outputs (not committed): `ontop/heuristic-greedy-500.txt`, `ontop/greedy-ran
 
 ### heuristic vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots heuristic greedy --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots heuristic greedy --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -913,7 +913,7 @@ Raw outputs (not committed): `ontop/heuristic-greedy-500.txt`, `ontop/greedy-ran
 
 ### greedy vs random
 
-`python -m minimax_games.games.star_realms tournament --bots greedy random --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots greedy random --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -926,7 +926,7 @@ Random against random can now stall: with Brain World beside Machine Base, Junky
 
 ### cheat vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots cheat greedy --games 100 --jobs 3`
+`python -m star_realms_bot tournament --bots cheat greedy --games 100 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -961,7 +961,7 @@ Intervals are 95% **Wilson** score intervals on the win rate of the finished gam
 
 ### heuristic vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots heuristic greedy --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots heuristic greedy --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -972,7 +972,7 @@ Intervals are 95% **Wilson** score intervals on the win rate of the finished gam
 
 ### cheat vs heuristic
 
-`python -m minimax_games.games.star_realms tournament --bots cheat heuristic --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots cheat heuristic --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -983,7 +983,7 @@ Intervals are 95% **Wilson** score intervals on the win rate of the finished gam
 
 ### sampler vs heuristic
 
-`python -m minimax_games.games.star_realms tournament --bots sampler heuristic --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots sampler heuristic --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -994,7 +994,7 @@ Intervals are 95% **Wilson** score intervals on the win rate of the finished gam
 
 ### sampler vs greedy
 
-`python -m minimax_games.games.star_realms tournament --bots sampler greedy --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots sampler greedy --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -1005,7 +1005,7 @@ Intervals are 95% **Wilson** score intervals on the win rate of the finished gam
 
 ### sampler vs cheat
 
-`python -m minimax_games.games.star_realms tournament --bots sampler cheat --games 500 --jobs 3`
+`python -m star_realms_bot tournament --bots sampler cheat --games 500 --jobs 3`
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -1030,7 +1030,7 @@ The same pairings, settings and seeds on the 30-card first slice (heuristic vs g
 
 ### Search speed on the full deck
 
-`task bench` (`python -m minimax_games.games.star_realms bench`, the cheat's search at horizons 1 and 2, at most 200,000 nodes per search): horizon 1 5/8 searches finished, 632,643 nodes in 13.9 s (45,400 nodes/s); horizon 2 4/8, 966,570 nodes in 26.2 s (36,900 nodes/s): the same trees as the last card slice measured, at the same speed. The positions are the greedy-vs-greedy games of seeds 1 and 2, so on the full deck they are different games from milestone 3's (32,600 and 37,300 nodes/s on the 30-card deck, Milestone 2h).
+`task bench` (`python -m star_realms_bot bench`, the cheat's search at horizons 1 and 2, at most 200,000 nodes per search): horizon 1 5/8 searches finished, 632,643 nodes in 13.9 s (45,400 nodes/s); horizon 2 4/8, 966,570 nodes in 26.2 s (36,900 nodes/s): the same trees as the last card slice measured, at the same speed. The positions are the greedy-vs-greedy games of seeds 1 and 2, so on the full deck they are different games from milestone 3's (32,600 and 37,300 nodes/s on the 30-card deck, Milestone 2h).
 
 The budgeted decisions at the same positions, against the milestone-3 table's 5,000-node row (Milestone 3: budget). Each cell: ms per decision, then how many searches finished 2 turns and at least 1 turn (the cheat's 8 decisions; the sampler's 8 × 4 worlds).
 
@@ -1067,7 +1067,7 @@ The budgeted decisions at the same positions, against the milestone-3 table's 5,
 
 ### cheat vs heuristic
 
-`python -m minimax_games.games.star_realms tournament --bots cheat heuristic --games 500 --jobs 3`, as five runs of 100 consecutive seeds (0-99, ..., 400-499) one after another in the foreground, combined with `tournament.combine`, as in the milestone-4 ladder.
+`python -m star_realms_bot tournament --bots cheat heuristic --games 500 --jobs 3`, as five runs of 100 consecutive seeds (0-99, ..., 400-499) one after another in the foreground, combined with `tournament.combine`, as in the milestone-4 ladder.
 
 | Bot | Wins | Win% | As 1st | As 2nd | ms/move |
 |---|---|---|---|---|---|
@@ -1107,7 +1107,7 @@ PyPy ran as in Milestone 2e, from a copy of the repo (outside it) with `requires
 ```
 UV_PROJECT_ENVIRONMENT=<copy>/.venv-pypy uv sync --python pypy@3.12
 UV_PROJECT_ENVIRONMENT=<copy>/.venv-pypy uv run --frozen python -m pytest -q
-UV_PROJECT_ENVIRONMENT=<copy>/.venv-pypy uv run --frozen python -m minimax_games.games.star_realms bench [--budget 5000 [--worlds 4]]
+UV_PROJECT_ENVIRONMENT=<copy>/.venv-pypy uv run --frozen python -m star_realms_bot bench [--budget 5000 [--worlds 4]]
 ```
 
 The tournaments ran in chunks of consecutive seeds (cheat vs greedy 3 × 20, sampler vs heuristic 4 × 25), each chunk equal to `tournament --bots A B --games <n> --base-seed <first seed> --jobs 1`, combined with `tournament.combine`; results are per seed, so the split changes no win, seat or turn. **Each chunk is a fresh process, so PyPy's JIT warmed up once per chunk**, which slightly understates a single warm process's speed-up. It is also what a `--jobs 3` run sees, since each worker is a separate process warming up on its own: a 60-75 game `--jobs 3` run gives each worker 20-25 games, the size of these chunks. So no separate `--jobs 3` run was made (it would have put three more processes on the shared machine). Warm-up costs PyPy about a second per process (the budgeted benchmark below), 1-2% of a chunk.
@@ -1150,12 +1150,12 @@ Raw outputs (not committed): `m5/pypy/results/` (`bench*-{cpython,pypy}.txt`, `b
 
 **Run long tournaments under PyPy, from a separate environment, without changing the project's supported Python or CI.** At 1.5-1.65x, the milestone-4 ladder's 23-46 minute pairings would take about 15-30 minutes, and milestone 5 needs many of them. The results are identical, so a tournament can run on either interpreter and be compared with the other's.
 
-`task pypy -- <command>` (README, Development) does it: it creates `.venv-pypy` (git-ignored) with PyPy 3.12, installs the package from the working tree into it, and runs `python -m minimax_games.games.star_realms <command>` there:
+`task pypy -- <command>` (README, Development) does it: it creates `.venv-pypy` (git-ignored) with PyPy 3.12, installs the package from the working tree into it, and runs `python -m star_realms_bot <command>` there:
 
 ```
 uv venv --allow-existing --python pypy@3.12 .venv-pypy
-uv pip install --python .venv-pypy --python-version 3.13 --reinstall-package minimax-games .
-.venv-pypy/bin/python -m minimax_games.games.star_realms tournament --bots sampler heuristic --games 500 --jobs 3
+uv pip install --python .venv-pypy --python-version 3.13 --reinstall-package star-realms-bot .
+.venv-pypy/bin/python -m star_realms_bot tournament --bots sampler heuristic --games 500 --jobs 3
 ```
 
 `--python-version 3.13` makes uv resolve as if the interpreter were 3.13, so the project's `requires-python = ">=3.13"` doesn't block the install, without a copy of the repo; only the package and superenums are installed (no dev tools), from the working tree on every run. Checked by running `task pypy -- tournament --bots cheat greedy --games 2 --jobs 2` (`--jobs` works under PyPy) and that a second install rebuilds the package.
@@ -1167,7 +1167,7 @@ What stays on CPython: the tests and pre-commit, `task profile` (the profiler's 
 ## Milestone 5: tuning
 
 - Date: 2026-10-20
-- Commit: the `issue-115-tune` branch (#115): `fed34f7` adds `tune` (`python -m minimax_games.games.star_realms tune`, `task tune`; README, Development) and lets the cheat search with any `Weights` (`CheatBot(weights=...)`, `cheat.decide(..., weights)`). The runs below used that code: the screen and the first two trials on CPython 3.14.0 (`uv run`), everything after on PyPy 3.12.14 (`task pypy`'s `.venv-pypy`, from the merge `f7cb72d`, which only adds `task pypy`). Results are identical on both interpreters (Milestone 5: PyPy re-measured); only the timings differ.
+- Commit: the `issue-115-tune` branch (#115): `fed34f7` adds `tune` (`python -m star_realms_bot tune`, `task tune`; README, Development) and lets the cheat search with any `Weights` (`CheatBot(weights=...)`, `cheat.decide(..., weights)`). The runs below used that code: the screen and the first two trials on CPython 3.14.0 (`uv run`), everything after on PyPy 3.12.14 (`task pypy`'s `.venv-pypy`, from the merge `f7cb72d`, which only adds `task pypy`). Results are identical on both interpreters (Milestone 5: PyPy re-measured); only the timings differ.
 - Budgets: the cheat at its defaults, a 2-turn horizon and **5,000 nodes per decision**, in every run: no reduced budget, so nothing rests on a ranking transferring from a cheaper search.
 - Machine: Apple M1 MacBook, 8 GB, shared: another job measured PyPy against CPython at the same time for part of the run, and a system process (`ANECompilerService`) took a full core for part of it, so the timings below are contended.
 - Seeds: tuning on **3000-3199** (and 3200-3399 for the replication), confirmation on **1000-1499**, clear of the ladder's 0-499. Seeds 1000-1099 were #114's single check of the untuned values, not used for choosing anything here. Alternating seats, max 300 turns, `--jobs 3`, as in the ladder.
@@ -1544,7 +1544,7 @@ Raw outputs and scripts (not committed): `tempo/` (`fit_tempo.py <first seed> <g
 
 - Date: 2026-10-21
 - Commit: the merge of #132 (measured on its branch, from `main` at e884671).
-- Command: `python -m minimax_games.games.star_realms turn-sizes --games 20 --jobs 2` (or `task turn-sizes -- --games 20 --jobs 2`): every turn of the heuristic-vs-heuristic games of seeds 0-19, each enumerated up to 100,000 states. 2.4 minutes wall time.
+- Command: `python -m star_realms_bot turn-sizes --games 20 --jobs 2` (or `task turn-sizes -- --games 20 --jobs 2`): every turn of the heuristic-vs-heuristic games of seeds 0-19, each enumerated up to 100,000 states. 2.4 minutes wall time.
 - Machine: Apple M1 MacBook, 8 GB, macOS (Darwin 25.2), CPython 3.14.0, shared with other jobs.
 
 The whole-turn planner (design, Search) lists the distinct states reachable at the end of the mover's turn and scores each. `turn_sizes.turn_ends` does that listing, from each turn's first decision on the true state (one world), each state expanded once, as `bench.turn_tree` merges orderings: **end states** are the states after `EndTurn` or a winning play, **within-turn states** the states expanded to reach them, and **states visited** both, which is what a planner's state budget pays for. **Unordered ends** count the ends up to the order of every pile but the decks (hand, discard pile, bases, Trade Row, scrap heap): the positions a value that counts cards by zone can tell apart. A turn past 100,000 states visited is stopped and counted as capped, ranking above every complete turn. The counts are the same on every run; only the ms vary.
@@ -1590,7 +1590,7 @@ Over the 450 complete turns: 739,789 ends, 258,292 up to pile order, and 984,080
 
 - Date: 2026-10-21
 - Commit: the merge of #133's PR.
-- Command: `python -m minimax_games.games.star_realms tournament --bots planner greedy --games 10 --jobs 2`: a smoke test of the whole-turn planner at its defaults (4 worlds, 20,000 states per plan shared by the worlds, linear evaluation), not the milestone's match (#134).
+- Command: `python -m star_realms_bot tournament --bots planner greedy --games 10 --jobs 2`: a smoke test of the whole-turn planner at its defaults (4 worlds, 20,000 states per plan shared by the worlds, linear evaluation), not the milestone's match (#134).
 - Machine: Apple M1 MacBook, 8 GB, macOS (Darwin 25.2), CPython 3.14.0, shared with other jobs.
 
 | Bot | Wins | As 1st | As 2nd | ms/move |
@@ -1613,9 +1613,9 @@ Two sequential tests on the same seeds, each a question about the planner's win 
 2. **Is it above the heuristic?** H0 45% against H1 55%, around level.
 
 ```sh
-uv run python -m minimax_games.games.star_realms tournament --bots planner heuristic \
+uv run python -m star_realms_bot tournament --bots planner heuristic \
     --games 500 --base-seed 0 --jobs 2 --sprt --h0 0.35 --h1 0.45
-uv run python -m minimax_games.games.star_realms tournament --bots planner heuristic \
+uv run python -m star_realms_bot tournament --bots planner heuristic \
     --games 500 --base-seed 0 --jobs 2 --sprt --h0 0.45 --h1 0.55
 ```
 
@@ -1657,8 +1657,8 @@ V(s), the probability that the player who has just ended their turn goes on to w
 ### Result (seeds 20000-29999)
 
 ```sh
-uv run python -m minimax_games.games.star_realms fit --jobs 2 \
-    --save src/minimax_games/games/star_realms/models
+uv run python -m star_realms_bot fit --jobs 2 \
+    --save src/star_realms_bot/models
 ```
 
 (the defaults: `--games 8000 --test-games 2000 --base-seed 20000 --seed 0 --epochs 10 --batch 256 --learning-rate 0.001 --l2 0.003 --hidden 32 --epsilon 0`). 8,000 training games (seeds 20000-27999), **189,901 states**; 2,000 held-out games (seeds 28000-29999), **47,311 states**; every game finished. 40 s wall time (76 s CPU, nearly all of it generating the games), about 1 GB peak memory.
@@ -1670,7 +1670,7 @@ uv run python -m minimax_games.games.star_realms fit --jobs 2 \
 | logistic regression | **0.5621** |
 | one hidden layer, 32 units | **0.5497** |
 
-**Both models beat `evaluate`**, by 0.045 and 0.057 nats per state, so both are committed: `src/minimax_games/games/star_realms/models/logistic.npz` and `mlp.npz` (`value.load("logistic")`, `value.load("mlp")`, wrapped as an evaluator by `value.ValueEvaluator`). The run is deterministic: rerunning it with `--jobs 1` writes byte-identical model files. `evaluate`'s 0.607 agrees with the 0.606 its scale was fitted to (Milestone 5: rollouts), on other games' turn starts.
+**Both models beat `evaluate`**, by 0.045 and 0.057 nats per state, so both are committed: `src/star_realms_bot/models/logistic.npz` and `mlp.npz` (`value.load("logistic")`, `value.load("mlp")`, wrapped as an evaluator by `value.ValueEvaluator`). The run is deterministic: rerunning it with `--jobs 1` writes byte-identical model files. `evaluate`'s 0.607 agrees with the 0.606 its scale was fitted to (Milestone 5: rollouts), on other games' turn starts.
 
 What the logistic regression learned, per raw unit: a point of Authority is worth 0.080 log-odds to the player who just ended and -0.075 to the opponent, and each Scout still owned costs 0.31, about 4 points of Authority (`evaluate` charges 1, plus what it dilutes the deck's average). The cards worth most are the big ships, Command Ship (1.2 per copy), Dreadnaught, Battle Blob and Flagship (0.75-1.0); a Cutter is worth 0.35.
 
@@ -1705,11 +1705,11 @@ The network overfits easily: with `l2` 0.0001 and 30 epochs it scored 0.684 on 1
 The learned value is the **mlp** (one hidden layer of 32 units, the better of the two committed models offline: held-out log-loss 0.550 against the logistic regression's 0.562 and `evaluate`'s 0.607; Milestone 8: offline value fit). Both planners have the defaults: 4 worlds, 20,000 states per plan. The one on `evaluate` uses the Python enumeration (the Rust one needs a learned value); the backends list the same ends in the same order (Milestone 7: Rust planner enumeration), so only the value differs.
 
 ```sh
-uv run python -m minimax_games.games.star_realms tournament --bots planner:mlp planner \
+uv run python -m star_realms_bot tournament --bots planner:mlp planner \
     --games 500 --base-seed 0 --jobs 2 --sprt --h0 0.5 --h1 0.6
-uv run python -m minimax_games.games.star_realms tournament --bots planner:mlp heuristic \
+uv run python -m star_realms_bot tournament --bots planner:mlp heuristic \
     --games 1000 --base-seed 0 --jobs 2 --sprt --h0 0.5 --h1 0.6
-uv run python -m minimax_games.games.star_realms tournament --bots planner:mlp heuristic \
+uv run python -m star_realms_bot tournament --bots planner:mlp heuristic \
     --games 500 --base-seed 0 --jobs 2
 ```
 
@@ -1728,18 +1728,18 @@ No game was unfinished. Mean 22.8, 24.2 and 24.4 turns.
 - **The learned value beats `evaluate` in the planner**, 62.8% head to head (52.7-71.9%) after 94 games, at the same budget and worlds. The offline gate's ranking (log-loss 0.550 against 0.607) carried over to play.
 - **The planner with the mlp is the first legitimate bot to beat the heuristic**, and clearly: 69.0% (64.8-72.9%) on seeds 0-499, against 48.3% for the planner on `evaluate` (seeds 0-444, Milestone 6: planner vs heuristic; z = 6.5, unpaired) and 34.6% for ISMCTS. It also beats the cheat's 52.0% on the same seeds, which sees every hidden card but scores with `evaluate`. Milestone 6 said the micro-action tree was the main limit and the leaf the next; with the tree replaced, a better leaf is worth about 20 more points against the heuristic.
 - **It is about ten times faster too**, 6-8 ms per decision (Rust enumeration) against 68-80 ms for the Python planner on `evaluate`.
-- **The mlp is the ladder's current best**: `planner:mlp`, the committed `src/minimax_games/games/star_realms/models/mlp.npz` (trained by the Milestone 8 offline value fit's command). It is the bar the rounds of policy iteration on the Rust engine (design, Milestone 8) have to beat, with the heuristic kept among the opponents. The logistic regression wasn't played; with its worse log-loss it isn't needed to name the best.
+- **The mlp is the ladder's current best**: `planner:mlp`, the committed `src/star_realms_bot/models/mlp.npz` (trained by the Milestone 8 offline value fit's command). It is the bar the rounds of policy iteration on the Rust engine (design, Milestone 8) have to beat, with the heuristic kept among the opponents. The logistic regression wasn't played; with its worse log-loss it isn't needed to name the best.
 
 ## Milestone 8: policy iteration
 
 - Date: 2026-10-21
-- Commit: `f5ccc00` (#162, the loop: `iterate`, `python -m minimax_games.games.star_realms iterate`; the run was made from that PR's branch head `9e48021`, the same tree).
+- Commit: `f5ccc00` (#162, the loop: `iterate`, `python -m star_realms_bot iterate`; the run was made from that PR's branch head `9e48021`, the same tree).
 - Machine: Apple M1 MacBook, 8 GB (4 performance and 4 efficiency cores), macOS (Darwin 25.2), CPython 3.14.0, numpy 2.5.4; no other agent running. 8 self-play threads.
 - Settings: the agreed design's (design, Learned values: Policy iteration), all the command's defaults. Each round 5,000 games (4,000 training, 1,000 held out), mixed half the current best against itself, a quarter against the heuristic, a quarter against a champion from the pool; both forms refitted from scratch on the last 4 rounds' training games (`value.fit` defaults: seed 0, 10 epochs, batch 256, Adam at 0.001, `l2` 0.003, 32 hidden units); the offline gate on the round's held-out games; then the candidate's planner against the current best's (4 worlds, 20,000 states per plan, both in Rust), SPRT H0 50% against H1 55%, α = β = 0.05 (bounds ±2.94), at most 1,000 games; a promoted value then plays 500 games against the heuristic on seeds 0-499. Start: `mlp`, pool {`mlp`}.
 - Seeds: round `r`'s training games 1,000,000 + 10,000 (r − 1) on, held-out 2,000,000 + 10,000 (r − 1) on, gating 3,000,000 + 10,000 (r − 1) on; the ladder 0-499; the confirmation below 4,000,000-4,000,499.
 
 ```sh
-uv run python -m minimax_games.games.star_realms iterate --out runs/iterate --threads 8
+uv run python -m star_realms_bot iterate --out runs/iterate --threads 8
 ```
 
 Records: [policy-iteration/run-1/](policy-iteration/run-1/): `state.json` (every round's record), `run.log`, and the per-seed results (seed, first, second, winner, turns) of every gating match (`gate-rNN.csv`), the ladder match (`ladder-r03.csv`), `mlp`'s ladder match replayed in Rust (`ladder-mlp.csv`) and the confirmation (`confirm-pi03-mlp.csv`). No game in the run reached the 300-turn cap.
@@ -1761,12 +1761,12 @@ Log-loss is on the round's held-out states; the candidate is the form with the l
 
 ### The promoted value, pi03
 
-`src/minimax_games/games/star_realms/models/pi03.npz` (`value.load("pi03")`, `planner:pi03`): the network fitted in round 3 to rounds 1-3's 12,000 training games (278,929 states), all played by `mlp`'s planner. Two checks after the run, same planner settings, in Rust on 8 threads:
+`src/star_realms_bot/models/pi03.npz` (`value.load("pi03")`, `planner:pi03`): the network fitted in round 3 to rounds 1-3's 12,000 training games (278,929 states), all played by `mlp`'s planner. Two checks after the run, same planner settings, in Rust on 8 threads:
 
 ```python
 from pathlib import Path
-from minimax_games.games.star_realms import iterate, selfplay
-from minimax_games.games.star_realms.value import load
+from star_realms_bot import iterate, selfplay
+from star_realms_bot.value import load
 players = {"mlp": selfplay.Planner(load("mlp")), "pi03": selfplay.Planner(load("pi03")), "heuristic": "heuristic"}
 for a, b, seeds, name in [("mlp", "heuristic", range(500), "ladder-mlp"),
                           ("pi03", "mlp", range(4_000_000, 4_000_500), "confirm-pi03-mlp")]:
@@ -1829,10 +1829,10 @@ The forward pass is linear in k; it takes about a fifth of a one-member plan's t
 ### Run 2
 
 ```sh
-uv run python -m minimax_games.games.star_realms iterate --out runs/run-2 --start pi03 \
+uv run python -m star_realms_bot iterate --out runs/run-2 --start pi03 \
     --prefix pi2- --members 4 --threads 8
 # after the stop at round 3, resumed (a departure from the design, below):
-uv run python -m minimax_games.games.star_realms iterate --out runs/run-2 --start pi03 \
+uv run python -m star_realms_bot iterate --out runs/run-2 --start pi03 \
     --prefix pi2- --members 4 --threads 8 --patience 10
 ```
 
@@ -1907,7 +1907,7 @@ Script, log, the dataset's record and the per-seed results (seed, first, second,
 The follow-up to the offline test above: TD(0.8) targets in `iterate`, at the data size pi03 was fitted to. Each round, every window round's training targets were rebuilt as TD(0.8) returns from the current best's values of that round's states (design, Learned values: Temporal-difference targets). Held-out log-loss, and with it the offline gate, stayed on game results.
 
 ```sh
-uv run python -m minimax_games.games.star_realms iterate --out runs/run-3 --start pi03 \
+uv run python -m star_realms_bot iterate --out runs/run-3 --start pi03 \
     --prefix pi3- --members 4 --targets td --lam 0.8 --threads 8
 ```
 
@@ -2026,7 +2026,7 @@ Script, log, summaries and the per-seed results (seed, first, second, winner, tu
 - On the ladder's seeds, paired with pi03's ladder match (Milestone 8: policy iteration, `ladder-r03.csv`, 351/500): `f32` alone won 80 and pi03 alone 61, z ≈ 1.6.
 - No game reached the 300-turn cap.
 
-**Promoted: `f32` is committed as `pf01`** (`src/minimax_games/games/star_realms/models/pf01.npz`, `value.load("pf01")`, `planner:pf01`), the new current best.
+**Promoted: `f32` is committed as `pf01`** (`src/star_realms_bot/models/pf01.npz`, `value.load("pf01")`, `planner:pf01`), the new current best.
 
 6.9 minutes of compute in all (413 s wall): 34 s of fits, 92 s for the two 300-game matches, 2.0 minutes for the gate, 1.6 for the confirmation and 1.2 for the ladder, plus a few seconds loading the data, and under a minute of tests.
 
@@ -2093,7 +2093,7 @@ The yardstick, and today's champion, `pf01`, on it ([the design](star-realms.md)
 **The belief** (How it chooses): *beyond the turn, hidden cards are chance, not strategy, so judging a few sampled worlds is enough.* Its test: how much the choice changes with more sampled worlds. Predicted: little, and no measurable strength from more.
 
 ```sh
-uv run python -m minimax_games.games.star_realms worlds --games 60 --base-seed 18600000 --match-seeds 150 --match-base-seed 18610000 --jobs 2
+uv run python -m star_realms_bot worlds --games 60 --base-seed 18600000 --match-seeds 150 --match-base-seed 18610000 --jobs 2
 ```
 
 - **The plans**: 60 games of `planner:pf01` against itself (Rust enumeration), both players probing. At every plan the champion makes, 16 worlds are sampled from its view once, and the position is planned from the first 4 (today's plan, the one it plays), the first 8 and all 16, at the same **5,000 states per world** (budgets 20,000, 40,000 and 80,000), so the larger counts add worlds to the 4. A line *changes* when it differs from the 4 worlds' line, compared up to the order of its plays (the position before its last move, up to pile order, and that move). As the yardstick for that, the 4-world plan is also made from worlds 5-8, a fresh sample disjoint from its own: how often that changes the line is the noise of sampling alone.
@@ -2137,7 +2137,7 @@ About 11 minutes wall in all, 6.7 of them (403 s) the match.
 **The belief it tests**: the reason the design measures against a population rather than the last champion, that a chain of head-to-head wins can each be narrow and still not add up to playing better against everything. If it holds, `pf01`'s margins over the older members fall short of what the chain of promotions predicts, or it loses to one of them.
 
 ```sh
-uv run python -m minimax_games.games.star_realms population pf01 --threads 2 --out docs/population/pf01
+uv run python -m star_realms_bot population pf01 --threads 2 --out docs/population/pf01
 ```
 
 | Opponent | Wins | Win% | 95% interval | As 1st | Predicted by the chain |
@@ -2171,7 +2171,7 @@ Per-seed results (seed, first, second, winner, turns, the form of gating and lad
 **Belief tested** (End state, What it learns from): *choosing the best of many noisy judgements favours the overestimated ones, so the errors that cost games are in the positions the player chooses between.* If so, the champion's judgement of the ends it chose exceeds how often it went on to win from them. A gap near zero says learning from rejected positions isn't needed.
 
 ```sh
-uv run python -m minimax_games.games.star_realms gap --champion pf01 --pool mlp pi03 pf01 --games 1000 --base-seed 18400000 --threads 2
+uv run python -m star_realms_bot gap --champion pf01 --pool mlp pi03 pf01 --games 1000 --base-seed 18400000 --threads 2
 ```
 
 (`--pool`, `--base-seed` and `--games` are the defaults.) 1,000 games of `pf01`, mixed as a policy-iteration round mixes them: 500 against itself, 250 against the heuristic, 250 against a champion drawn per game from `mlp`, `pi03` and `pf01`; every player at the planner's full settings (4 worlds, 20,000 states per plan). **Chosen** are the ends `pf01` played (17,900 positions), each with the judgement it recorded as it played it: its value on the position its turn ended in. **Held out** are the ends its opponents chose (4,865 positions, from the 426 games not against itself), judged by `pf01`. The gap is the mean judged chance less the share of those positions whose player went on to win; ± is one standard error, counting a game's positions together.
@@ -2226,7 +2226,7 @@ By game phase (the game's turn, both players' turns counted):
 **The belief**: *cards of the same function are worth more together* (star-realms/strategy.md, Synergy, [lore]): a second and third card that draws, scraps or makes the opponent discard add more than the first. The End state leaves such ideas for the judgement to learn (What it sees), and this probe asks whether `pf01`'s has.
 
 ```sh
-uv run python -m minimax_games.games.star_realms probe synergy --model pf01 --games 200 --threads 2
+uv run python -m star_realms_bot probe synergy --model pf01 --games 200 --threads 2
 ```
 
 - **Positions**: every turn's end in 200 games of `pf01`'s planner against itself (4 worlds, 20,000 states per plan, in Rust): 4,548 positions.
@@ -2270,7 +2270,7 @@ The second card against the first on the logit scale, by phase (turns 1-8: 1,400
 **The belief**: *some factions pair particularly well* (star-realms/strategy.md, Synergy, [lore]): beyond a faction's own ally abilities, a card of the right second faction adds more to a deck of the first than other factions' cards do. The probe asks whether `pf01`'s judgement singles out any pair.
 
 ```sh
-uv run python -m minimax_games.games.star_realms probe faction-pair --model pf01 --games 200 --threads 2
+uv run python -m star_realms_bot probe faction-pair --model pf01 --games 200 --threads 2
 ```
 
 - **The probe**: in each position, one card of each faction is added to the deck of the player who just ended, drawn at random from that faction's Trade Deck cards with a copy out of sight (as the synergy probe adds them), and `pf01` judges the position before and after. Four draws per position, averaged.
@@ -2314,7 +2314,7 @@ In chances the tables have the same shape (a card adds 0.046-0.112; diagonal int
 **The belief**: *keeping a card from the opponent has value, even when you don't want it* (star-realms/strategy.md, Denial, [lore]). The probe asks whether `pf01`'s judgement holds it: whether a position is judged worse for the player who just ended when the Trade Row shows a card the next player would value, and whether the champion buys or scraps cards for denial.
 
 ```sh
-uv run python -m minimax_games.games.star_realms probe denial --model pf01 --games 200 --base-seed 19200000 --threads 2
+uv run python -m star_realms_bot probe denial --model pf01 --games 200 --base-seed 19200000 --threads 2
 ```
 
 - **Positions**: every turn's end in 200 games of `pf01`'s planner against itself (4 worlds, 20,000 states per plan, in Rust, every decision recorded): 4,415 positions.
@@ -2363,7 +2363,7 @@ The share of Trade Row choices that are denial, judged by `pf01` (with their mea
 - (c) *Almost every turn's outcomes can be examined in full* (within the turn, tactics are calculated). Its test: the share of the champion's turns that weren't.
 
 ```sh
-uv run python -m minimax_games.games.star_realms diagnose --champion pf01 --pool mlp pi03 pf01 --games 1000 --every 3 --base-seed 18400000 --threads 2
+uv run python -m star_realms_bot diagnose --champion pf01 --pool mlp pi03 pf01 --games 1000 --every 3 --base-seed 18400000 --threads 2
 ```
 
 (Every option but `--threads` is the default.) 334 of the exploitation gap's 1,000 games, the 1st, 4th, 7th, ... of its mix (the same games, in the same proportions: 167 against itself, 83 against the heuristic, 84 against the pool), every player at 4 worlds and 20,000 states per plan. **Chosen** are the 6,077 ends `pf01` played, with its judgement as it played them; **held out** the 1,616 ends its opponents played (142 games), judged by `pf01`. Each bin gives the gap (mean judged chance less share won) and the squared miss (mean of (judged − won)², the Brier score), each ± one standard error counted by game. Near a reshuffle is 0-4 cards left in the deck: the player's next hand draw reshuffles their discard pile.
@@ -2427,7 +2427,7 @@ By the next player's: near 2,529 chosen, gap −0.008 ± 0.009, squared 0.185 ±
 **The belief** (star-realms/strategy.md, The race and the investment, [lore]): *strong players invest more, and for longer, than bots do*: they buy trade more readily and further into the game, where bots that read the game as a damage race buy combat sooner. The End state counts on the judgement to carry an investment's later payoff (What it learns from), and this probe asks how `pf01`'s weighs trade against combat, and whether its buying leans to trade more than the heuristic's.
 
 ```sh
-uv run python -m minimax_games.games.star_realms probe investment --model pf01 --games 200 --base-seed 19191000 --threads 2
+uv run python -m star_realms_bot probe investment --model pf01 --games 200 --base-seed 19191000 --threads 2
 ```
 
 - **Positions**: every turn's end in 200 games of `pf01`'s planner against itself (4 worlds, 20,000 states per plan, in Rust): 4,513 positions.
@@ -2483,8 +2483,8 @@ About 2 minutes in all (113 s for both sets of games, 0.1 s for the probe), with
 **The belief** (How it chooses): *lookahead on top of learned judgement adds a little and soon stops adding*, and *within the turn, tactics are calculated*. Its test: on the plans where the champion's budget runs out, how often four times the examination changes the choice, how much it raises the chosen end's judgement, and what it adds in strength. Predicted: little. It also decides whether the End state needs a preference over moves (What it sees: its only job is to order the examination on turns too large to examine).
 
 ```sh
-uv run python -m minimax_games.games.star_realms examine --games 200 --base-seed 19870000 --jobs 2
-uv run python -m minimax_games.games.star_realms examine --games 0 --match-seeds 300 --match-base-seed 19875000 --jobs 2
+uv run python -m star_realms_bot examine --games 200 --base-seed 19870000 --jobs 2
+uv run python -m star_realms_bot examine --games 0 --match-seeds 300 --match-base-seed 19875000 --jobs 2
 ```
 
 - **The plans**: 200 games of `planner:pf01` against itself (4 worlds, 20,000 states per plan, Rust enumeration), both players probing. Every plan that ran out of budget (`Plan.complete` false: some world didn't list every end of the turn) is planned again **from the same worlds with 80,000 states**. Its line *changes* when it differs from the plan's, compared up to the order of its plays (as in more sampled worlds); the worlds are the same, so a change is the examination's alone, with no sampling noise. The *rise* is the chosen line's value at 80,000 less its value at 20,000, in points of judged chance (a value that wins in any world counts as a sure win). The probe plays the 20,000-state plan and samples its worlds as a plain planner does, so the games are the plain champion's.
@@ -2531,7 +2531,7 @@ About 8.5 minutes wall in all: 181 s for the plans, 332 s for the match.
 **The belief** (How it chooses): *in this kind of game most of the strength comes from learned judgement, and lookahead on top adds a little and soon stops adding*; here, that the judgement already summarises the opponent's reply. Its test: whether choosing by the judgement after the opponent's reply, rather than after the player's own turn, changes the champion's choice and adds strength at equal cost (the design's Learned values: looking through the reply). Predicted: few changed choices, no more than a fresh 4-world sample changes (11.3%), and no strength.
 
 ```sh
-uv run python -m minimax_games.games.star_realms reply --seeds 150 --base-seed 19880000 --threads 2
+uv run python -m star_realms_bot reply --seeds 150 --base-seed 19880000 --threads 2
 ```
 
 (`--model pf01`, the reply's 3 candidates, 2 sub-worlds and 5,000 states, the reply player's 4 worlds and 20,000 states, and the rival's 16 worlds and 80,000 states are the defaults.) `planner:pf01` looking through the reply against `planner:pf01` at 16 worlds, the same 80,000-state cap per plan, 300 games in one Rust batch.
@@ -2602,17 +2602,17 @@ The reply player's plans (all 9,276 of them, every game finished):
 The commands, with the seeds that reproduce each result (each section above gives the full options and timings):
 
 ```sh
-uv run python -m minimax_games.games.star_realms population pf01 --threads 2 --out docs/population/pf01   # seeds 0-499
-uv run python -m minimax_games.games.star_realms gap --champion pf01 --pool mlp pi03 pf01 --games 1000 --base-seed 18400000 --threads 2
-uv run python -m minimax_games.games.star_realms diagnose --champion pf01 --pool mlp pi03 pf01 --games 1000 --every 3 --base-seed 18400000 --threads 2
-uv run python -m minimax_games.games.star_realms examine --games 200 --base-seed 19870000 --jobs 2
-uv run python -m minimax_games.games.star_realms examine --games 0 --match-seeds 300 --match-base-seed 19875000 --jobs 2
-uv run python -m minimax_games.games.star_realms reply --seeds 150 --base-seed 19880000 --threads 2
-uv run python -m minimax_games.games.star_realms worlds --games 60 --base-seed 18600000 --match-seeds 150 --match-base-seed 18610000 --jobs 2
-uv run python -m minimax_games.games.star_realms probe synergy --model pf01 --games 200 --threads 2        # seeds 12,000,000-12,000,199
-uv run python -m minimax_games.games.star_realms probe faction-pair --model pf01 --games 200 --threads 2   # the same seeds
-uv run python -m minimax_games.games.star_realms probe denial --model pf01 --games 200 --base-seed 19200000 --threads 2
-uv run python -m minimax_games.games.star_realms probe investment --model pf01 --games 200 --base-seed 19191000 --threads 2
+uv run python -m star_realms_bot population pf01 --threads 2 --out docs/population/pf01   # seeds 0-499
+uv run python -m star_realms_bot gap --champion pf01 --pool mlp pi03 pf01 --games 1000 --base-seed 18400000 --threads 2
+uv run python -m star_realms_bot diagnose --champion pf01 --pool mlp pi03 pf01 --games 1000 --every 3 --base-seed 18400000 --threads 2
+uv run python -m star_realms_bot examine --games 200 --base-seed 19870000 --jobs 2
+uv run python -m star_realms_bot examine --games 0 --match-seeds 300 --match-base-seed 19875000 --jobs 2
+uv run python -m star_realms_bot reply --seeds 150 --base-seed 19880000 --threads 2
+uv run python -m star_realms_bot worlds --games 60 --base-seed 18600000 --match-seeds 150 --match-base-seed 18610000 --jobs 2
+uv run python -m star_realms_bot probe synergy --model pf01 --games 200 --threads 2        # seeds 12,000,000-12,000,199
+uv run python -m star_realms_bot probe faction-pair --model pf01 --games 200 --threads 2   # the same seeds
+uv run python -m star_realms_bot probe denial --model pf01 --games 200 --base-seed 19200000 --threads 2
+uv run python -m star_realms_bot probe investment --model pf01 --games 200 --base-seed 19191000 --threads 2
 ```
 
 #### Reading it
@@ -2638,7 +2638,7 @@ The end state, one belief at a time ([the design](star-realms.md), Milestone 10)
 **The reading rule**, set before the run (#210): H1 accepted means 16 worlds is worth about 5 points or more, and the belief holds only for the choice; H0 accepted means more worlds is worth less than about 5 points, the belief holds and 4 worlds stays; the cap without a decision means the gain is within the band between the hypotheses, read as H0 for the default and recorded as undecided.
 
 ```sh
-uv run python -m minimax_games.games.star_realms settle-worlds --threads 2
+uv run python -m star_realms_bot settle-worlds --threads 2
 ```
 
 (`--model pf01`, `--worlds 16 4`, `--budgets 80000 20000`, `--base-seed 19900000`, `--batch 50`, `--cap 1200`, `--h0 0.5 --h1 0.55 --alpha 0.05 --beta 0.05` are the defaults.) `planner:pf01` at 16 worlds (80,000 states, 5,000 per world) against itself at 4 (20,000), in batches of 50 seeds, every seed played twice, once with each first, a whole batch of 100 games in one Rust batch; after each batch the record so far is tested.
@@ -2679,19 +2679,19 @@ A test checks that wins are credited to the right player in either order (a plan
 #215 gave every End state hypothesis a reading rule. Most of the rules were written after Milestone 9 had read `pf01`, so a status taken from those readings would be a rule fitted to a known result. This reads `pf01` again, under each rule, on seeds the rules weren't written against, and the [register](star-realms/register.md) takes its statuses from here.
 
 ```sh
-uv run python -m minimax_games.games.star_realms population pf01 --threads 2 --out runs/reread/population-pf01
-uv run python -m minimax_games.games.star_realms tournament --bots planner:pf01 planner:pi03 --games 300 --base-seed 21000000 --jobs 2
-uv run python -m minimax_games.games.star_realms examine --games 200 --base-seed 21100000 --jobs 2
-uv run python -m minimax_games.games.star_realms examine --games 0 --match-seeds 300 --match-base-seed 21110000 --jobs 2
-uv run python -m minimax_games.games.star_realms reply --seeds 150 --base-seed 21200000 --threads 2
-uv run python -m minimax_games.games.star_realms gap --champion pf01 --pool mlp pi03 pf01 --games 1000 --base-seed 21300000 --threads 2
-uv run python -m minimax_games.games.star_realms diagnose --champion pf01 --pool mlp pi03 pf01 --games 1000 --every 3 --base-seed 21300000 --threads 2
-uv run python -m minimax_games.games.star_realms probe investment --model pf01 --games 200 --base-seed 21400000 --threads 2
-uv run python -m minimax_games.games.star_realms probe synergy --model pf01 --games 200 --base-seed 21410000 --threads 2
-uv run python -m minimax_games.games.star_realms probe faction-pair --model pf01 --games 200 --base-seed 21410000 --threads 2
-uv run python -m minimax_games.games.star_realms probe denial --model pf01 --games 200 --base-seed 21420000 --threads 2
-uv run python -m minimax_games.games.star_realms population runs/features-175/b32.npz --opponents pi03 --threads 2 --out runs/reread/population-b32-pi03 --paired docs/population/pf01
-uv run python -m minimax_games.games.star_realms population runs/features-175/b32.npz --opponents pf01 --threads 2 --out runs/reread/population-b32
+uv run python -m star_realms_bot population pf01 --threads 2 --out runs/reread/population-pf01
+uv run python -m star_realms_bot tournament --bots planner:pf01 planner:pi03 --games 300 --base-seed 21000000 --jobs 2
+uv run python -m star_realms_bot examine --games 200 --base-seed 21100000 --jobs 2
+uv run python -m star_realms_bot examine --games 0 --match-seeds 300 --match-base-seed 21110000 --jobs 2
+uv run python -m star_realms_bot reply --seeds 150 --base-seed 21200000 --threads 2
+uv run python -m star_realms_bot gap --champion pf01 --pool mlp pi03 pf01 --games 1000 --base-seed 21300000 --threads 2
+uv run python -m star_realms_bot diagnose --champion pf01 --pool mlp pi03 pf01 --games 1000 --every 3 --base-seed 21300000 --threads 2
+uv run python -m star_realms_bot probe investment --model pf01 --games 200 --base-seed 21400000 --threads 2
+uv run python -m star_realms_bot probe synergy --model pf01 --games 200 --base-seed 21410000 --threads 2
+uv run python -m star_realms_bot probe faction-pair --model pf01 --games 200 --base-seed 21410000 --threads 2
+uv run python -m star_realms_bot probe denial --model pf01 --games 200 --base-seed 21420000 --threads 2
+uv run python -m star_realms_bot population runs/features-175/b32.npz --opponents pi03 --threads 2 --out runs/reread/population-b32-pi03 --paired docs/population/pf01
+uv run python -m star_realms_bot population runs/features-175/b32.npz --opponents pf01 --threads 2 --out runs/reread/population-b32
 ```
 
 `b32` is #175's fit without the hand-made features: the same data, form and seeds as the fit with them that became `pf01` (Milestone 8: hand-made features at pi03's data size), saved in `runs/features-175/`.
@@ -2735,9 +2735,9 @@ Synergy, faction pairs and denial gave readings much like Milestone 9's (logs in
 ```sh
 VECLIB_MAXIMUM_THREADS=2 OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 \
   uv run python docs/trade-row/trade_row.py runs/trade-row-209 runs/run-2/data
-uv run python -m minimax_games.games.star_realms population runs/trade-row-209/t32.npz --threads 2 --out runs/trade-row-209/population-t32 --paired docs/population/pf01
-uv run python -m minimax_games.games.star_realms probe denial --model runs/trade-row-209/t32.npz --judge pf01 --games 200 --base-seed 22000000 --threads 2
-uv run python -m minimax_games.games.star_realms probe denial --model pf01 --games 200 --base-seed 22000000 --threads 2
+uv run python -m star_realms_bot population runs/trade-row-209/t32.npz --threads 2 --out runs/trade-row-209/population-t32 --paired docs/population/pf01
+uv run python -m star_realms_bot probe denial --model runs/trade-row-209/t32.npz --judge pf01 --games 200 --base-seed 22000000 --threads 2
+uv run python -m star_realms_bot probe denial --model pf01 --games 200 --base-seed 22000000 --threads 2
 uv run python docs/trade-row/timing.py runs/trade-row-209/control.npz runs/trade-row-209/t32.npz
 ```
 
@@ -2807,8 +2807,8 @@ Script, logs, the fits' summary and the per-seed population results: [trade-row/
 ```sh
 VECLIB_MAXIMUM_THREADS=2 OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 \
   uv run python docs/trade-row/trade_row.py runs/trade-row-225 runs/run-2/data
-uv run python -m minimax_games.games.star_realms probe denial --model runs/trade-row-225/t32.npz --judge pf01 --games 200 --base-seed 23000000 --threads 2
-uv run python -m minimax_games.games.star_realms probe denial --model pf01 --games 200 --base-seed 23000000 --threads 2
+uv run python -m star_realms_bot probe denial --model runs/trade-row-225/t32.npz --judge pf01 --games 200 --base-seed 23000000 --threads 2
+uv run python -m star_realms_bot probe denial --model pf01 --games 200 --base-seed 23000000 --threads 2
 ```
 
 - **The trade a turn produced** (`probe.next_trade`): each recorded game is replayed from its seed in the Rust engine that played it, and a turn's trade is what was left when it ended plus the cost of every card it bought, since trade is spent on nothing else. A test checks it against the replay at every decision (the trade in hand plus what was spent so far never exceeds it, and reaches it at the turn's end). A turn that chose combat over trade on an "or" card counts only what it took, which undercounts a little. Replaying costs under a second, beside about 3 minutes of games. The position at the end of turn *k* is read against turn *k* + 1, the game's last turn included. The mean was 4.57 trade a turn in both players' games.
@@ -2868,8 +2868,8 @@ Logs and the fits' summary: [trade-row/affordable/](trade-row/affordable/).
 
 ```sh
 uv run python docs/regret/cost.py
-uv run python -m minimax_games.games.star_realms regret --games 12 --per-game 1 --pair 24 --rollout-worlds 1 --rollout-budget 2000 --threads 2 --base-seed 24000000
-uv run python -m minimax_games.games.star_realms regret --games 8 --per-game 1 --pair 16 --rollout-worlds 4 --rollout-budget 5000 --threads 2 --base-seed 24010000
+uv run python -m star_realms_bot regret --games 12 --per-game 1 --pair 24 --rollout-worlds 1 --rollout-budget 2000 --threads 2 --base-seed 24000000
+uv run python -m star_realms_bot regret --games 8 --per-game 1 --pair 16 --rollout-worlds 4 --rollout-budget 5000 --threads 2 --base-seed 24010000
 uv run python docs/regret/policy_match.py 1 2000 100   # and 1 5000 100, 4 5000 100
 ```
 
@@ -2897,7 +2897,7 @@ uv run python docs/regret/policy_match.py 1 2000 100   # and 1 5000 100, 4 5000 
 #### The run
 
 ```sh
-uv run python -m minimax_games.games.star_realms regret --threads 2 --out runs/regret-229/turns.csv
+uv run python -m star_realms_bot regret --threads 2 --out runs/regret-229/turns.csv
 ```
 
 (`--model pf01`, `--games 50`, `--per-game 2`, `--base-seed 24100000`, `--candidates 3`, `--margin 0.1`, `--per-round 8`, `--fresh 16`, `--worlds 4 --budget 20000` for the games and the choice, `--rollout-worlds 4 --rollout-budget 5000`, keyed shuffles, are the defaults.) 50 games of `pf01` against itself, every one finished (11.7 turns per player a game); 2 turns drawn from each, 100 in all. **31 minutes** wall (1,852 s, of which the games took 84 s) on 2 contended threads, 4,096 rollouts, about 0.43 s each.
@@ -2953,7 +2953,7 @@ uv run python -m minimax_games.games.star_realms regret --threads 2 --out runs/r
 
 ```sh
 uv run python docs/regret/cost.py 4 4:20000 4:5000     # and 4 4:10000 4:20000
-uv run python -m minimax_games.games.star_realms regret --games 10 --per-game 1 --pair 16 --threads 4 --base-seed 24200000
+uv run python -m star_realms_bot regret --games 10 --per-game 1 --pair 16 --threads 4 --base-seed 24200000
 ```
 
 | Rollout player (`pf01`'s judgement) | ms per rollout, 4 threads | Load (1 min) | Against `pf01` as it plays |
@@ -2979,7 +2979,7 @@ Where the two turns buy differently, keyed worlds leave the variance where keyed
 #### The run
 
 ```sh
-uv run python -m minimax_games.games.star_realms regret --threads 4 --out runs/regret-232/turns.csv
+uv run python -m star_realms_bot regret --threads 4 --out runs/regret-232/turns.csv
 uv run python docs/regret/bands.py 40 24300000    # which bands the options came from
 ```
 
@@ -3042,15 +3042,15 @@ uv run python docs/regret/bands.py 40 24300000    # which bands the options came
 #218 gave every reading rule an error allowance and an undecided band. Its rules were written after the first re-read (Milestone 10: pf01 read again under the reading rules) had read `pf01`, so this reads `pf01` again, under each rule as written, on fresh seeds. Each row's status in the [register](star-realms/register.md) comes from this reading alone; the first re-read's numbers are context, never pooled.
 
 ```sh
-uv run python -m minimax_games.games.star_realms tournament --bots planner:pf01 planner:pi03 --games 300 --base-seed 22000000 --jobs 2
-uv run python -m minimax_games.games.star_realms examine --games 200 --base-seed 22100000 --jobs 2
-uv run python -m minimax_games.games.star_realms examine --games 0 --match-seeds 300 --match-base-seed 22110000 --jobs 2
-uv run python -m minimax_games.games.star_realms reply --seeds 150 --base-seed 22200000 --threads 2
-uv run python -m minimax_games.games.star_realms gap --champion pf01 --pool mlp pi03 pf01 --games 1000 --base-seed 22300000 --threads 2
-uv run python -m minimax_games.games.star_realms probe investment --model pf01 --games 200 --base-seed 22400000 --threads 2
-uv run python -m minimax_games.games.star_realms probe synergy --model pf01 --games 200 --base-seed 22410000 --threads 2
-uv run python -m minimax_games.games.star_realms probe faction-pair --model pf01 --games 200 --base-seed 22410000 --threads 2
-uv run python -m minimax_games.games.star_realms probe denial --model pf01 --games 200 --base-seed 22420000 --threads 2
+uv run python -m star_realms_bot tournament --bots planner:pf01 planner:pi03 --games 300 --base-seed 22000000 --jobs 2
+uv run python -m star_realms_bot examine --games 200 --base-seed 22100000 --jobs 2
+uv run python -m star_realms_bot examine --games 0 --match-seeds 300 --match-base-seed 22110000 --jobs 2
+uv run python -m star_realms_bot reply --seeds 150 --base-seed 22200000 --threads 2
+uv run python -m star_realms_bot gap --champion pf01 --pool mlp pi03 pf01 --games 1000 --base-seed 22300000 --threads 2
+uv run python -m star_realms_bot probe investment --model pf01 --games 200 --base-seed 22400000 --threads 2
+uv run python -m star_realms_bot probe synergy --model pf01 --games 200 --base-seed 22410000 --threads 2
+uv run python -m star_realms_bot probe faction-pair --model pf01 --games 200 --base-seed 22410000 --threads 2
+uv run python -m star_realms_bot probe denial --model pf01 --games 200 --base-seed 22420000 --threads 2
 ```
 
 Logs in `runs/reread2/` (local, not committed).
@@ -3109,8 +3109,8 @@ The 0.1-0.2 tenth is off by 0.03008, past the line by 0.00008, and by 2.25 times
 The two undecided rows are read again each on its own, on fresh seeds, under its rule as written, with this reading's games given only as context. Adding games to this reading until it crosses a line would be optional stopping, and pooling the two readings is that. #219 (an SPRT for these matches) is still open, so the fallback is played: 600 games each, on 8 threads with the machine free of other agents' work (it wasn't free when this was read, so they aren't played in this PR).
 
 ```sh
-uv run python -m minimax_games.games.star_realms tournament --bots planner:pf01 planner:pi03 --games 600 --base-seed 22500000 --jobs 8
-uv run python -m minimax_games.games.star_realms examine --games 0 --match-seeds 300 --match-base-seed 22510000 --jobs 8
+uv run python -m star_realms_bot tournament --bots planner:pf01 planner:pi03 --games 600 --base-seed 22500000 --jobs 8
+uv run python -m star_realms_bot examine --games 0 --match-seeds 300 --match-base-seed 22510000 --jobs 8
 ```
 
 - **Stronger than every player before it**: 600 games against `pi03`, seeds 22,500,000-22,500,599. *Supported* if the interval lies wholly above 50% (the population reading, reused, already has no member beating `pf01`); *undecided* if it reaches 50%. If #219 lands first, its SPRT gate (H0 50%, H1 55%, α = β = 0.05) replaces the fixed 600, declared before it runs.
@@ -3126,10 +3126,10 @@ uv run python -m minimax_games.games.star_realms examine --games 0 --match-seeds
 The instruments the recording replaces, timed playing their own games and then reading one recording (#220, Learned values: one recording of the champion's games), at the re-read's sizes (`--model pf01 --games 200 --threads 2` for the probes, `--champion pf01 --pool mlp pi03 pf01 --games 1000 --threads 2` for the gap and diagnostics, `--every 3` for `diagnose`):
 
 ```sh
-uv run python -m minimax_games.games.star_realms record --mix self-play --champion pf01 --games 200 --base-seed 25000000 --threads 2 --out runs/recordings/220-self-play.npz
-uv run python -m minimax_games.games.star_realms probe synergy --model pf01 --games 200 --base-seed 25000000 --threads 2 --recording runs/recordings/220-self-play.npz
-uv run python -m minimax_games.games.star_realms record --mix policy-iteration --champion pf01 --pool mlp pi03 pf01 --games 1000 --base-seed 25100000 --threads 2 --out runs/recordings/220-policy-iteration.npz
-uv run python -m minimax_games.games.star_realms diagnose --champion pf01 --pool mlp pi03 pf01 --games 1000 --every 3 --base-seed 25100000 --threads 2 --recording runs/recordings/220-policy-iteration.npz
+uv run python -m star_realms_bot record --mix self-play --champion pf01 --games 200 --base-seed 25000000 --threads 2 --out runs/recordings/220-self-play.npz
+uv run python -m star_realms_bot probe synergy --model pf01 --games 200 --base-seed 25000000 --threads 2 --recording runs/recordings/220-self-play.npz
+uv run python -m star_realms_bot record --mix policy-iteration --champion pf01 --pool mlp pi03 pf01 --games 1000 --base-seed 25100000 --threads 2 --out runs/recordings/220-policy-iteration.npz
+uv run python -m star_realms_bot diagnose --champion pf01 --pool mlp pi03 pf01 --games 1000 --every 3 --base-seed 25100000 --threads 2 --recording runs/recordings/220-policy-iteration.npz
 ```
 
 | Step | Own games | From the recording |
@@ -3163,10 +3163,10 @@ Wall times of each whole command, process start included, to the second. Each re
 **The hypothesis** (What it learns from, *positions from games against opponents unlike itself*): a judgement learned from its own games alone has gaps that an opponent aimed at it finds. **Rule**: supported if a candidate is accepted at H1 by the SPRT against the frozen `pf01` (H0 50%, H1 55%, α = β = 0.05, at most 1,000 games) within the run (3 rounds or 30 minutes); undecided otherwise; never refuted. **Predicted**: nothing beyond the rule; the design names it the cheapest measurement that decides the order of the rest (10).
 
 ```sh
-uv run python -m minimax_games.games.star_realms exploit --champion pf01 --champion-data runs/run-2/data \
+uv run python -m star_realms_bot exploit --champion pf01 --champion-data runs/run-2/data \
     --out runs/exploit-234 --train-games 500 --held-out-games 100 --threads 8 --rounds 1
 # then resumed to policy iteration's stopping rules:
-uv run python -m minimax_games.games.star_realms exploit --champion pf01 --champion-data runs/run-2/data \
+uv run python -m star_realms_bot exploit --champion pf01 --champion-data runs/run-2/data \
     --out runs/exploit-234 --train-games 500 --held-out-games 100 --threads 8 --rounds 3
 ```
 
@@ -3216,7 +3216,7 @@ At 0.5-0.6 s a game, the design's 5,000-game round (Milestone 8) would take abou
 **Why**: in 15 games on the play page the owner beat `pf01` 6 times, each in a long game with a deck thinned of Vipers and Scouts that held draw and free base destruction, and the population had no opponent that plays for a long game (design, the ladder of baselines, *investor*). Fifteen games by one person was a reason to measure, not a reading. **No new hypothesis**: the run is read under the whole player's strength row (*stronger than every player built before it*: no member of the population beats the champion). The investor's thresholds and bonuses are the design's, untuned; its behaviour test passed on them, so none changed.
 
 ```sh
-uv run python -m minimax_games.games.star_realms population pf01 --opponents investor --threads 2 --out docs/population/pf01
+uv run python -m star_realms_bot population pf01 --opponents investor --threads 2 --out docs/population/pf01
 ```
 
 | Opponent | Wins | Win% | 95% interval | As 1st |
@@ -3248,7 +3248,7 @@ No game was unfinished; mean 22.9 turns against the investor, 23.5 against the h
 
 ## Milestone 7: Rust tracer bullet (toolchain and first-slice engine)
 
-2026-10-21, #137 (tracked by #127), CPython 3.14, Apple M1 (8 GB) shared with three other agents' builds and tests. The first end-to-end path through Rust: maturin builds `minimax_games._native` from `rust/`, and its Star Realms engine plays the starter decks and the 30-card first slice (design, Compiled engine).
+2026-10-21, #137 (tracked by #127), CPython 3.14, Apple M1 (8 GB) shared with three other agents' builds and tests. The first end-to-end path through Rust: maturin builds `star_realms_bot._native` from `rust/`, and its Star Realms engine plays the starter decks and the 30-card first slice (design, Compiled engine).
 
 **Speed**, `task native-bench -- --games 5000` (seeds 0-4999, greedy vs greedy, release build, three runs):
 
@@ -3370,8 +3370,8 @@ Against the Python backend, on the 123 turn starts of seeds 0-4 (same worlds, bo
 | 8 | 4.58 | 1.2 h |
 
 ```python
-from minimax_games.games.star_realms.selfplay import Planner, alternating, play
-from minimax_games.games.star_realms.value import load
+from star_realms_bot.selfplay import Planner, alternating, play
+from star_realms_bot.value import load
 games = alternating(Planner(load("mlp")), Planner(load("logistic")), range(50_000, 50_096))
 played = play(games, threads=6)
 ```
@@ -3454,7 +3454,7 @@ Commands:
 ```python
 # Planner enumeration (time per plan and per state).
 import statistics, time
-from minimax_games._native import star_realms as native
+from star_realms_bot._native import star_realms as native
 positions = []
 for seed in range(20):
     g, turn = native.Game(seed), None
@@ -3472,8 +3472,8 @@ for worlds in positions:
 print(sum(times), statistics.median(times), sum(times) / sum(states))
 
 # Self-play throughput.
-from minimax_games.games.star_realms.selfplay import Planner, alternating, play
-from minimax_games.games.star_realms.value import load
+from star_realms_bot.selfplay import Planner, alternating, play
+from star_realms_bot.value import load
 games = alternating(Planner(load("mlp")), Planner(load("logistic")), range(50_000, 50_096))
 played = play(games, threads=6)
 ```

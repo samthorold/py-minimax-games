@@ -1,10 +1,10 @@
-//! The Python boundary: the extension module `minimax_games._native`, whose
+//! The Python boundary: the extension module `star_realms_bot._native`, whose
 //! submodule `star_realms` exposes the Rust engine. Actions cross as tuples
 //! `(kind, *fields)` named as Python's `Action` variants and their fields
 //! (a card as its name, a tuple of cards as a tuple of names, and a
 //! `Choose`'s option as its index among the card's options), and states and
 //! views as dicts of card names, so the differential tests compare them with
-//! the Python engine's directly. Its stub is `minimax_games/_native/`.
+//! the Python engine's directly. Its stub is `star_realms_bot/_native/`.
 
 use std::time::Instant;
 
@@ -281,7 +281,7 @@ fn observer_index(observer: usize) -> PyResult<usize> {
 
 /// A game, dealt from a seed and auto-played to its first decision, as
 /// `rules.auto_play(rules.new_game(seed))` deals it.
-#[pyclass(module = "minimax_games._native.star_realms")]
+#[pyclass(module = "star_realms_bot._native.star_realms")]
 struct Game {
     state: GameState,
 }
@@ -1088,9 +1088,9 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     star_realms.add_function(wrap_pyfunction!(rollouts, &star_realms)?)?;
     star_realms.add_function(wrap_pyfunction!(shortlist, &star_realms)?)?;
     m.add_submodule(&star_realms)?;
-    // So `import minimax_games._native.star_realms` finds it too.
+    // So `import star_realms_bot._native.star_realms` finds it too.
     py.import("sys")?
         .getattr("modules")?
-        .set_item("minimax_games._native.star_realms", &star_realms)?;
+        .set_item("star_realms_bot._native.star_realms", &star_realms)?;
     Ok(())
 }

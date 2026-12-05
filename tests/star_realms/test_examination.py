@@ -3,18 +3,18 @@ where the budget runs out (`examination`), on tiny budgets."""
 
 import pytest
 
-from minimax_games.games.star_realms.bots import GreedyBot
-from minimax_games.games.star_realms.evaluate import WIN
-from minimax_games.games.star_realms.examination import (
+from star_realms_bot.bots import GreedyBot
+from star_realms_bot.evaluate import WIN
+from star_realms_bot.examination import (
     Probe,
     Record,
     chance,
     measure,
     report,
 )
-from minimax_games.games.star_realms.match import MatchTooLong, play_match
-from minimax_games.games.star_realms.planner import PlannerBot
-from minimax_games.games.star_realms.rollout import SPAN
+from star_realms_bot.match import MatchTooLong, play_match
+from star_realms_bot.planner import PlannerBot
+from star_realms_bot.rollout import SPAN
 
 
 def test_the_probe_replans_every_budget_bound_plan_and_only_those():

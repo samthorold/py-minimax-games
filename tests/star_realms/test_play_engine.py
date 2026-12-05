@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from minimax_games.games.star_realms.play.engine import Engine, current
+from star_realms_bot.play.engine import Engine, current
 
 
 def git(checkout: Path, *args: str) -> str:

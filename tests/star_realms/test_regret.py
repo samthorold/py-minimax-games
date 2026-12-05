@@ -7,10 +7,10 @@ from typing import Any
 import numpy as np
 import pytest
 
-from minimax_games._native import star_realms as native
-from minimax_games.games.star_realms import regret, selfplay
-from minimax_games.games.star_realms.cli import main
-from minimax_games.games.star_realms.value import load
+from star_realms_bot import regret, selfplay
+from star_realms_bot._native import star_realms as native
+from star_realms_bot.cli import main
+from star_realms_bot.value import load
 
 # tiny budgets, so a rollout takes milliseconds
 SMALL = regret.Settings(worlds=1, budget=200, threads=1)

@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 
 import pytest
 
-from minimax_games.search.ismcts import ismcts
+from star_realms_bot.search.ismcts import ismcts
 
 
 @dataclass(frozen=True)
