@@ -19,7 +19,7 @@ import pytest
 from minimax_games._native import star_realms as native
 from minimax_games.games.star_realms import rules
 from minimax_games.games.star_realms.action import Action, Choose, PlayCard
-from minimax_games.games.star_realms.bots import HeuristicBot, greedy_move
+from minimax_games.games.star_realms.bots import HeuristicBot, InvestorBot, greedy_move
 from minimax_games.games.star_realms.card import Card
 from minimax_games.games.star_realms.catalogue import CATALOGUE, SCOUT, VIPER
 from minimax_games.games.star_realms.effect import Choice
@@ -277,25 +277,31 @@ type Seat = Callable[[View, tuple[Action, ...]], Action]
 
 
 def _heuristic_game(
-    seed: int, seats: tuple[Seat, Seat], max_turns: int
+    seed: int,
+    seats: tuple[Seat, Seat],
+    max_turns: int,
+    bot: HeuristicBot | None = None,
 ) -> Counter[str]:
     """Play a game from `seed` in both engines, `seats[p]` choosing player
     `p`'s actions, checking at every decision, whoever's it is, that the
-    Rust heuristic chooses what the Python one does from the current
-    player's view. Returns how often the heuristic chose each kind of action;
-    fails at the first divergence, naming the seed, action and turn."""
+    Rust `bot` (the heuristic, or the investor) chooses what the Python one
+    does from the current player's view. Returns how often the bot chose
+    each kind of action; fails at the first divergence, naming the seed,
+    action and turn."""
     state = rules.auto_play(rules.new_game(seed))
     game = native.Game(seed)
-    heuristic = HeuristicBot()
+    bot = bot or HeuristicBot()
+    name = "investor" if isinstance(bot, InvestorBot) else "heuristic"
     chosen: Counter[str] = Counter()
     taken = 0
     while rules.winner(state) is None and state.turn <= max_turns:
         actions = rules.legal_actions(state)
         view = observe(state, state.current)
-        expected = heuristic.choose(view, actions)
+        expected = bot.choose(view, actions)
         chosen[type(expected).__name__] += 1
-        assert game.heuristic_move() == native_action(expected), (
-            f"heuristic differs: seed {seed}, action {taken}, turn {state.turn}"
+        found = game.investor_move() if name == "investor" else game.heuristic_move()
+        assert found == native_action(expected), (
+            f"{name} differs: seed {seed}, action {taken}, turn {state.turn}"
         )
         action = seats[state.current](view, actions)
         state = rules.advance(state, action)
@@ -329,5 +335,26 @@ def test_heuristic_games_match_the_python_heuristic():
     for seed in range(HEURISTIC_GAMES):
         seats = (heuristic, _random_seat(seed))
         chosen += _heuristic_game(seed, seats if seed % 2 else seats[::-1], 1000)
+    kinds = {variant.__name__ for variant in get_args(Action.__value__)}
+    assert kinds - chosen.keys() == set()
+
+
+def test_investor_games_match_the_python_investor():
+    """As the heuristic's: the investor against itself, the heuristic,
+    greedy and random, checked at every decision."""
+    investor = InvestorBot()
+    heuristic = HeuristicBot().choose
+    chosen: Counter[str] = Counter()
+    for seed in range(HEURISTIC_GAMES):
+        for other in (
+            investor.choose,
+            heuristic,
+            _greedy_seat,
+            _random_seat(seed),
+        ):
+            seats = (investor.choose, other)
+            chosen += _heuristic_game(
+                seed, seats if seed % 2 else seats[::-1], 1000, investor
+            )
     kinds = {variant.__name__ for variant in get_args(Action.__value__)}
     assert kinds - chosen.keys() == set()

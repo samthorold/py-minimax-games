@@ -2,7 +2,7 @@
 a player against every member, on fixed seeds with seats alternating, all in
 Rust at full speed (`selfplay.play`).
 
-A player is named: `heuristic`, `greedy`, a committed model (`value.load`,
+A player is named: `heuristic`, `investor`, `greedy`, a committed model (`value.load`,
 played by the whole-turn planner with it), or the path of a saved model
 (`.npz`, named by its file's stem). Every opponent plays the same seeds,
 `0` up, the player moving first on even ones, as the ladder seated them, so
@@ -21,13 +21,14 @@ from minimax_games.games.star_realms.fit import MAX_TURNS
 from minimax_games.games.star_realms.planner import BUDGET, WORLDS
 from minimax_games.games.star_realms.sprt import Z, wilson
 
-POPULATION = ("heuristic", "mlp", "pi03", "pf01")
-"""The heuristic and every champion, oldest first."""
+POPULATION = ("heuristic", "investor", "mlp", "pi03", "pf01")
+"""The heuristic, the hand-crafted opponents (the investor), and every
+champion, oldest first."""
 
 GAMES = 500
 """Games against each opponent, on seeds 0 up."""
 
-BOTS = ("heuristic", "greedy")
+BOTS = ("heuristic", "investor", "greedy")
 """The players that are scripted bots, not planners with a model."""
 
 
@@ -109,7 +110,7 @@ def name(player: str) -> str:
 
 
 def _player(player: str, worlds: int, budget: int) -> selfplay.Player:
-    if player == "heuristic" or player == "greedy":  # BOTS, spelt out for ty
+    if player == "heuristic" or player == "investor" or player == "greedy":  # BOTS
         return player
     model = (
         value.Model.load(Path(player))

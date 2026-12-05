@@ -150,9 +150,10 @@ them. Results: "Milestone 8: offline value fit" in
 
 `task population -- PLAYER` (`python -m minimax_games.games.star_realms
 population PLAYER`) plays a player against the reference population (the
-heuristic and every champion: `mlp`, `pi03`, `pf01`), leaving the player
-itself out, all in Rust: 500 games against each on seeds 0-499 (`--games`),
-the player first on even seeds. A player is `heuristic`, `greedy`, a
+heuristic, the investor and every champion: `mlp`, `pi03`, `pf01`), leaving
+the player itself out, all in Rust: 500 games against each on seeds 0-499
+(`--games`), the player first on even seeds. A player is `heuristic`,
+`investor`, `greedy`, a
 committed model (played by the planner with it) or the path of a saved
 model (`.npz`). It prints the win rate against each opponent with its 95%
 Wilson interval and the player's record moving first, their mean, and the

@@ -4,7 +4,8 @@ scoring with a learned value's forward pass written in Rust, and returns the
 training rows `fit` builds and each game's result.
 
 A player is the whole-turn planner with a model (`Planner`: an earlier
-model is just another `Planner`), or `"heuristic"` or `"greedy"`. A game is
+model is just another `Planner`), or `"heuristic"`, `"investor"` or
+`"greedy"`. A game is
 `(seed, seat 0, seat 1)`, the seats' bots seeded with `seed` and `seed + 1`
 as a tournament seeds them, so a game here is the game
 `match.play_match` plays with `planner.PlannerBot(..., backend="rust")` and
@@ -81,7 +82,7 @@ class Planner:
             raise ValueError(msg)
 
 
-type Player = Planner | Literal["heuristic", "greedy"]
+type Player = Planner | Literal["heuristic", "investor", "greedy"]
 type Pairing = tuple[int, Player, Player]
 """A game: its seed, then the players of seats 0 and 1."""
 

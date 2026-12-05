@@ -3206,6 +3206,46 @@ At 0.5-0.6 s a game, the design's 5,000-game round (Milestone 8) would take abou
 - **Against the heuristic each candidate is a little below `pf01`** (70.8-72.6% against 74.0%, paired z −0.65 to −1.37, none significant), consistent with fits to less data, not with a specific flaw found.
 - **What a stronger reading needs**, for the owner (none is a reading-rule change): rounds the size of the champion's (the design's 5,000 games), which at this machine's measured speed is about 45 minutes a round, or a machine as free as run 3's (about 0.2 s a game expected for `pf01`); and a window that doesn't shrink the exploiter's data below the champion's while the champion's rounds age out (for example, the champion's rounds kept until the exploiter's own replace them state for state).
 
+### Milestone 10: pf01 against the investor
+
+- Date: 2026-12-05
+- Commit: this PR (#261; on `569a175`): the investor (`bots.InvestorBot`, `heuristic.rs`'s `investor_move`), a member of the reference population.
+- Machine: Apple M1 MacBook, 8 GB, macOS (Darwin 25.2), CPython 3.14.0. 2 threads, shared with the owner's own use; not timed for a reading.
+- Seeds: 0-499, `pf01` first on even seeds, as the `population` command plays every member. Planner at 4 worlds and 20,000 states per plan, all in Rust; max 300 turns.
+
+**Why**: in 15 games on the play page the owner beat `pf01` 6 times, each in a long game with a deck thinned of Vipers and Scouts that held draw and free base destruction, and the population had no opponent that plays for a long game (design, the ladder of baselines, *investor*). Fifteen games by one person was a reason to measure, not a reading. **No new hypothesis**: the run is read under the whole player's strength row (*stronger than every player built before it*: no member of the population beats the champion). The investor's thresholds and bonuses are the design's, untuned; its behaviour test passed on them, so none changed.
+
+```sh
+uv run python -m minimax_games.games.star_realms population pf01 --opponents investor --threads 2 --out docs/population/pf01
+```
+
+| Opponent | Wins | Win% | 95% interval | As 1st |
+|---|---|---|---|---|
+| investor | 417/500 | **83.4%** | 79.9-86.4% | 219/250 |
+| heuristic (Milestone 9, the same seeds) | 370/500 | 74.0% | 70.0-77.7% | 196/250 |
+
+No game was unfinished; mean 22.9 turns against the investor, 23.5 against the heuristic. Per-seed results: [population/pf01/investor.csv](population/pf01/investor.csv).
+
+**Paired by seed with `pf01`'s heuristic games** (the same deals and seats): won only against the investor 86 seeds, only against the heuristic 39, **sign z 4.20**. Reported, not ruled on: no rule reads this pairing.
+
+**By game length** (the game's turns, both players'; finished games):
+
+| Turns | Against the investor | Against the heuristic |
+|---|---|---|
+| 1-20 | 140/149, 94.0% (88.9-96.8%) | 82/113, 72.6% (63.7-79.9%) |
+| 21-30 | 261/328, 79.6% (74.9-83.6%) | 267/358, 74.6% (69.8-78.8%) |
+| 31+ | 16/23, 69.6% (49.1-84.4%) | 21/29, 72.4% (54.3-85.3%) |
+
+#### Reading it
+
+| Hypothesis | Reading | By its rule |
+|---|---|---|
+| Stronger than every player built before it | The investor doesn't beat `pf01`: 83.4% (79.9-86.4%), an interval wholly above 50% | The population half still holds with the investor in it; the head-to-head half is unchanged, still to be read on its own (register) |
+
+- **`pf01` beats the investor by more than it beats the heuristic**, by 9 points and a paired z of 4.2: as built, the idea makes the heuristic weaker against `pf01`, not stronger. So the population run finds no weakness in `pf01` against this style as the investor plays it.
+- **The difference is in the short games.** Against the investor, 94.0% of the games over by turn 20 go to `pf01`, against 72.6% of the heuristic's; and 30% of the investor's games end by turn 20, against 23% of the heuristic's. Buying for trade, draw and scrapping while `pf01` buys for combat loses the race before the investment pays. In the long games (31+ turns) `pf01`'s rate is about the same against both (69.6% and 72.4%, 23 and 29 games, intervals wide), and below its short-game rates against either, so long games are where `pf01` is least sure against both scripted players; this run doesn't separate that from the length itself (a long game is one `pf01` didn't win early).
+- **What this says about the owner's 6 wins**: the investor is the heuristic's tactics with the person's buying idea, so either the person's wins came from play the investor doesn't have (when to switch from investing to attacking, which bases to keep, timing), or 15 games were too few. The investor stays in the population as a member that differs in kind from the champions.
+
 ## Milestone 7: Rust tracer bullet (toolchain and first-slice engine)
 
 2026-10-21, #137 (tracked by #127), CPython 3.14, Apple M1 (8 GB) shared with three other agents' builds and tests. The first end-to-end path through Rust: maturin builds `minimax_games._native` from `rust/`, and its Star Realms engine plays the starter decks and the 30-card first slice (design, Compiled engine).

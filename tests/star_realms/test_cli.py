@@ -5,7 +5,7 @@ import pytest
 
 from minimax_games.games.star_realms import exploit, features, planner, value
 from minimax_games.games.star_realms.action import Action
-from minimax_games.games.star_realms.bots import GreedyBot, HeuristicBot
+from minimax_games.games.star_realms.bots import GreedyBot, HeuristicBot, InvestorBot
 from minimax_games.games.star_realms.cheat import BUDGET, CheatBot
 from minimax_games.games.star_realms.cli import BOTS, configured, main
 from minimax_games.games.star_realms.evaluate import LINEAR
@@ -43,6 +43,12 @@ def test_bots_can_be_picked_by_name(capsys):
 def test_the_heuristic_bot_is_registered_as_heuristic(capsys):
     assert isinstance(BOTS["heuristic"](0), HeuristicBot)
     main(["--seed", "7", "--bots", "heuristic", "greedy"])
+    assert "wins on turn" in capsys.readouterr().out
+
+
+def test_the_investor_is_registered_as_investor(capsys):
+    assert isinstance(BOTS["investor"](0), InvestorBot)
+    main(["--seed", "7", "--bots", "investor", "heuristic"])
     assert "wins on turn" in capsys.readouterr().out
 
 

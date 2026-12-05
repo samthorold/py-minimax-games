@@ -249,6 +249,7 @@ from minimax_games.games.star_realms.bots import (
     Budgeted,
     GreedyBot,
     HeuristicBot,
+    InvestorBot,
     RandomBot,
 )
 from minimax_games.games.star_realms.cheat import CheatBot
@@ -277,6 +278,10 @@ def _greedy(seed: int) -> GreedyBot:
 
 def _heuristic(seed: int) -> HeuristicBot:
     return HeuristicBot()
+
+
+def _investor(seed: int) -> InvestorBot:
+    return InvestorBot()
 
 
 def _seeded(evaluator: Evaluator, seed: int) -> Evaluator:
@@ -344,6 +349,7 @@ BOTS: dict[str, Callable[[int], AnyBot]] = {
     "random": RandomBot,
     "greedy": _greedy,
     "heuristic": _heuristic,
+    "investor": _investor,
     "cheat": _cheat,
     "sampler": _sampler,
     "ismcts": _ismcts,
@@ -2113,7 +2119,8 @@ def populating(argv: list[str]) -> None:
     )
     parser.add_argument(
         "player",
-        help="heuristic, greedy, a committed model (played by the planner with"
+        help="heuristic, investor, greedy, a committed model (played by the"
+        " planner with"
         " it) or the path of a saved model (.npz)",
     )
     parser.add_argument(

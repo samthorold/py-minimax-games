@@ -544,7 +544,7 @@ def test_the_bots_offered_are_the_champion_first_then_every_fair_bot() -> None:
     names = list(offered_bots())
     assert names[0] == "planner:pf01"
     assert "cheat" not in names
-    assert {"random", "heuristic", "planner", "ismcts"} <= set(names)
+    assert {"random", "heuristic", "investor", "planner", "ismcts"} <= set(names)
 
 
 def test_the_champion_plays_its_turn_on_the_page(tmp_path: Path) -> None:

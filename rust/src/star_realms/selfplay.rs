@@ -1,5 +1,5 @@
 //! Self-play: whole seeded games between the planner with a learned value,
-//! the heuristic and greedy, played across threads, each game giving the
+//! the heuristic, the investor and greedy, played across threads, each game giving the
 //! feature rows of its turn-boundary states and its result (`selfplay.py`
 //! is the Python side).
 //!
@@ -19,7 +19,7 @@ use std::thread;
 
 use super::bots::greedy_move;
 use super::features;
-use super::heuristic::heuristic_move;
+use super::heuristic::{heuristic_move, investor_move};
 use super::planner::{Note, PlannerBot, Replies};
 use super::rules::{Action, apply_legal, auto_play, legal_actions, new_game, winner};
 use super::value::Value;
@@ -30,6 +30,8 @@ use super::view::observe;
 pub enum Player {
     Greedy,
     Heuristic,
+    /// The investor (`heuristic::investor_move`).
+    Investor,
     /// The whole-turn planner (`PlannerBot`) scoring with `value`, looking
     /// through the opponent's replies if `replies` is given.
     Planner {
@@ -43,6 +45,7 @@ pub enum Player {
 enum Bot<'a> {
     Greedy,
     Heuristic,
+    Investor,
     Planner(Box<PlannerBot<'a>>),
 }
 
@@ -51,6 +54,7 @@ impl<'a> Bot<'a> {
         match player {
             Player::Greedy => Bot::Greedy,
             Player::Heuristic => Bot::Heuristic,
+            Player::Investor => Bot::Investor,
             Player::Planner {
                 value,
                 worlds,
@@ -65,28 +69,28 @@ impl<'a> Bot<'a> {
     fn examined(&self) -> &[(u32, bool)] {
         match self {
             Bot::Planner(bot) => &bot.examined,
-            Bot::Greedy | Bot::Heuristic => &[],
+            Bot::Greedy | Bot::Heuristic | Bot::Investor => &[],
         }
     }
 
     fn noted(&self) -> &[(u32, usize, Note)] {
         match self {
             Bot::Planner(bot) => &bot.noted,
-            Bot::Greedy | Bot::Heuristic => &[],
+            Bot::Greedy | Bot::Heuristic | Bot::Investor => &[],
         }
     }
 
     fn seconds(&self) -> f64 {
         match self {
             Bot::Planner(bot) => bot.seconds,
-            Bot::Greedy | Bot::Heuristic => 0.0,
+            Bot::Greedy | Bot::Heuristic | Bot::Investor => 0.0,
         }
     }
 
     fn plans(&self) -> (u64, u64) {
         match self {
             Bot::Planner(bot) => (bot.plans, bot.diverged),
-            Bot::Greedy | Bot::Heuristic => (0, 0),
+            Bot::Greedy | Bot::Heuristic | Bot::Investor => (0, 0),
         }
     }
 }
@@ -99,7 +103,7 @@ pub struct Record {
     pub actions: bool,
     /// The judgement of each turn-boundary state by the player who ended
     /// the turn: its value's win probability for the state's row, NaN if
-    /// that player doesn't judge (greedy and the heuristic).
+    /// that player doesn't judge (greedy, the heuristic and the investor).
     pub judgements: bool,
     /// What the diagnostics need: at each turn-boundary state, the cards
     /// each player has left to draw before their discard pile is
@@ -194,6 +198,7 @@ pub fn play_game(players: &[Player], game: Game, max_turns: u32, record: Record)
         let action = match &mut bots[state.current] {
             Bot::Greedy => greedy_move(state.must_scrap, &actions),
             Bot::Heuristic => heuristic_move(&observe(&state, state.current), &actions),
+            Bot::Investor => investor_move(&observe(&state, state.current), &actions),
             Bot::Planner(bot) => bot.choose(&observe(&state, state.current), &actions),
         };
         if record.actions {
@@ -211,7 +216,7 @@ pub fn play_game(players: &[Player], game: Game, max_turns: u32, record: Record)
                     Player::Planner { value, .. } => {
                         value.predict(&played.rows[start..], &mut scratch)
                     }
-                    Player::Greedy | Player::Heuristic => f64::NAN,
+                    Player::Greedy | Player::Heuristic | Player::Investor => f64::NAN,
                 });
             }
             if record.diagnostics {

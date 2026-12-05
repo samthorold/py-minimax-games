@@ -29,6 +29,16 @@ def test_a_player_plays_each_opponent_on_the_same_seeds_seats_alternating():
         assert match.wins == sum(g.winner == "greedy" for g in match.games)
 
 
+def test_the_investor_is_a_member_played_in_the_rust_batch():
+    assert "investor" in population.POPULATION
+    (match,) = population.play("heuristic", opponents=("investor",), games=4, **TINY)
+    assert [(g.first, g.second) for g in match.games[:2]] == [
+        ("heuristic", "investor"),
+        ("investor", "heuristic"),
+    ]
+    assert all(g.winner in ("heuristic", "investor") for g in match.games)
+
+
 def test_a_player_is_not_played_against_itself():
     matches = population.play("mlp", opponents=("heuristic", "mlp"), games=2, **TINY)
     assert [m.opponent for m in matches] == ["heuristic"]
