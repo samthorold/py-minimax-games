@@ -6,9 +6,9 @@ answers, and measured on the champion's own games."""
 import numpy as np
 import pytest
 
-from minimax_games.games.star_realms import gap
-from minimax_games.games.star_realms.selfplay import Pairing, Planner, play
-from minimax_games.games.star_realms.value import load
+from star_realms_bot import gap
+from star_realms_bot.selfplay import Pairing, Planner, play
+from star_realms_bot.value import load
 
 
 def test_the_gap_is_the_mean_judgement_less_the_share_won():

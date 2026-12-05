@@ -11,8 +11,8 @@ import math
 import random
 import sys
 
-from minimax_games.games.star_realms import regret
-from minimax_games.games.star_realms.value import load
+from star_realms_bot import regret
+from star_realms_bot.value import load
 
 games, base = int(sys.argv[1]), int(sys.argv[2])
 per_game = int(sys.argv[3]) if len(sys.argv) > 3 else 2

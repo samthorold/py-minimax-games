@@ -28,8 +28,8 @@ from pathlib import Path
 
 import numpy as np
 
-from minimax_games.games.star_realms import features, iterate, selfplay, value
-from minimax_games.games.star_realms.sprt import wilson
+from star_realms_bot import features, iterate, selfplay, value
+from star_realms_bot.sprt import wilson
 
 out = Path(sys.argv[1])
 data = Path(sys.argv[2])

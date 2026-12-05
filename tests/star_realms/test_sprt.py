@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from minimax_games.games.star_realms.sprt import (
+from star_realms_bot.sprt import (
     Batch,
     Hypothesis,
     Sprt,

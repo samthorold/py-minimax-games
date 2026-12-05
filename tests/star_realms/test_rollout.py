@@ -1,10 +1,10 @@
 import math
 import random
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.bots import GreedyBot, HeuristicBot
-from minimax_games.games.star_realms.evaluate import WIN, evaluate
-from minimax_games.games.star_realms.rollout import (
+from star_realms_bot import rules
+from star_realms_bot.bots import GreedyBot, HeuristicBot
+from star_realms_bot.evaluate import WIN, evaluate
+from star_realms_bot.rollout import (
     SCALE,
     SPAN,
     Rollout,
@@ -12,8 +12,8 @@ from minimax_games.games.star_realms.rollout import (
     heuristic,
     playout,
 )
-from minimax_games.games.star_realms.state import GameState
-from minimax_games.games.star_realms.view import observe
+from star_realms_bot.state import GameState
+from star_realms_bot.view import observe
 from tests.star_realms.test_cheat import mid_turn
 
 

@@ -10,7 +10,7 @@ import sys
 import time
 from pathlib import Path
 
-from minimax_games.games.star_realms import selfplay, value
+from star_realms_bot import selfplay, value
 
 TIMING = range(600, 640)
 models = {"pf01": value.load("pf01")} | {

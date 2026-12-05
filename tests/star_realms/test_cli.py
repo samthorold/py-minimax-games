@@ -3,20 +3,20 @@ import json
 import numpy as np
 import pytest
 
-from minimax_games.games.star_realms import exploit, features, planner, value
-from minimax_games.games.star_realms.action import Action
-from minimax_games.games.star_realms.bots import GreedyBot, HeuristicBot, InvestorBot
-from minimax_games.games.star_realms.cheat import BUDGET, CheatBot
-from minimax_games.games.star_realms.cli import BOTS, configured, main
-from minimax_games.games.star_realms.evaluate import LINEAR
-from minimax_games.games.star_realms.fit import dataset
-from minimax_games.games.star_realms.ismcts import ITERATIONS, IsmctsBot
-from minimax_games.games.star_realms.planner import PlannerBot
-from minimax_games.games.star_realms.rollout import ROLLOUT_BUDGET, Rollout
-from minimax_games.games.star_realms.sampler import WORLDS, SamplerBot
-from minimax_games.games.star_realms.state import GameState
-from minimax_games.games.star_realms.value import Model
-from minimax_games.games.star_realms.view import observe
+from star_realms_bot import exploit, features, planner, value
+from star_realms_bot.action import Action
+from star_realms_bot.bots import GreedyBot, HeuristicBot, InvestorBot
+from star_realms_bot.cheat import BUDGET, CheatBot
+from star_realms_bot.cli import BOTS, configured, main
+from star_realms_bot.evaluate import LINEAR
+from star_realms_bot.fit import dataset
+from star_realms_bot.ismcts import ITERATIONS, IsmctsBot
+from star_realms_bot.planner import PlannerBot
+from star_realms_bot.rollout import ROLLOUT_BUDGET, Rollout
+from star_realms_bot.sampler import WORLDS, SamplerBot
+from star_realms_bot.state import GameState
+from star_realms_bot.value import Model
+from star_realms_bot.view import observe
 
 
 def test_prints_the_result_of_a_seeded_game(capsys):

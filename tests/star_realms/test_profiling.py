@@ -1,9 +1,9 @@
 import pstats
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.bench import position
-from minimax_games.games.star_realms.cli import main
-from minimax_games.games.star_realms.profiling import (
+from star_realms_bot import rules
+from star_realms_bot.bench import position
+from star_realms_bot.cli import main
+from star_realms_bot.profiling import (
     breakdown,
     game_decisions,
     hashing,

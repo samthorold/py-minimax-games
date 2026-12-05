@@ -1,4 +1,4 @@
-# minimax-games
+# star-realms-bot
 
 Search and learning applied to games. The terms below are those of the Star Realms work, where learned play and search are compared.
 

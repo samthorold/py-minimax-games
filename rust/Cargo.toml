@@ -1,9 +1,9 @@
 [package]
-name = "minimax-games-native"
+name = "star-realms-bot-native"
 version = "0.0.0"
 edition = "2024"
 publish = false
-description = "Compiled engines for minimax-games: the extension module minimax_games._native."
+description = "Compiled engines for star-realms-bot: the extension module star_realms_bot._native."
 
 [lib]
 # The extension module's name: PyO3 exports `PyInit__native` from it.

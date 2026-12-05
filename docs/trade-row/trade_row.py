@@ -33,7 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
-from minimax_games.games.star_realms import features, value
+from star_realms_bot import features, value
 
 out = Path(sys.argv[1])
 data = Path(sys.argv[2])

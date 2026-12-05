@@ -27,7 +27,7 @@ hover or tap a card for its full text.
 
 Each game is saved as it goes to
 `runs/play/` (gitignored): its seed, bot, seat and every decision, which
-`minimax_games.games.star_realms.play.game.replay(path)` replays through the
+`star_realms_bot.play.game.replay(path)` replays through the
 engine. `PLAY_PORT`, `PLAY_HOST` and `PLAY_RUNS` change the port (8000), the
 address (127.0.0.1) and the folder.
 
@@ -37,7 +37,7 @@ Tooling is managed with [uv](https://docs.astral.sh/uv/): ruff (lint + format),
 ty (type checking) and pytest (tests + doctests). Common commands are in
 `Taskfile.yml`, run with [Task](https://taskfile.dev) (`brew install go-task`).
 
-The package includes a Rust extension module, `minimax_games._native` (the
+The package includes a Rust extension module, `star_realms_bot._native` (the
 compiled Star Realms engine, from the crate in `rust/`), built by
 [maturin](https://www.maturin.rs) as the package's build backend. It needs
 [rustup](https://rustup.rs): `rust-toolchain.toml` pins the Rust version, which
@@ -83,7 +83,7 @@ with its 95% Wilson interval, and the log-likelihood ratio and its bounds.
 A clear result settles in tens of games:
 
 ```sh
-uv run python -m minimax_games.games.star_realms tournament --bots greedy heuristic --games 500 --sprt
+uv run python -m star_realms_bot tournament --bots greedy heuristic --games 500 --sprt
 ```
 
 accepts H0 after 44 games (greedy wins 18%). The test only weighs H0 against
@@ -94,7 +94,7 @@ process's.
 
 ### Tuning the Star Realms evaluation
 
-`task tune` (`python -m minimax_games.games.star_realms tune`) tunes
+`task tune` (`python -m star_realms_bot tune`) tunes
 `evaluate.Weights` by tournament, starting from the current defaults: a
 coordinate search that, for each weight in `--fields` (all by default) in
 order, plays the cheat with the weight doubled and halved (`--factor`)
@@ -115,7 +115,7 @@ tune. Results: "Milestone 5: tuning" in
 
 ### Fitting a learned Star Realms value
 
-`task fit` (`python -m minimax_games.games.star_realms fit`) plays seeded
+`task fit` (`python -m star_realms_bot fit`) plays seeded
 heuristic-vs-heuristic games (8,000 from seed 20000 to train on, and the
 next 2,000 held out by default), fits logistic regression and a
 one-hidden-layer network, hand-written in numpy, to who won from each
@@ -123,14 +123,14 @@ turn-boundary state, and prints each one's held-out log-loss beside
 `sigmoid(evaluate / 16)`'s on the same states. It is deterministic given
 the seeds and takes under a minute with `--jobs 2`. `--save DIR` writes the
 models as `.npz` files; a model that beats `evaluate` is committed in
-`src/minimax_games/games/star_realms/models/` and loads by name
+`src/star_realms_bot/models/` and loads by name
 (`value.load("mlp")`). The data are never stored: the command regenerates
 them. Results: "Milestone 8: offline value fit" in
 [docs/star-realms-results.md](docs/star-realms-results.md).
 
 ### Measuring a Star Realms player against the reference population
 
-`task population -- PLAYER` (`python -m minimax_games.games.star_realms
+`task population -- PLAYER` (`python -m star_realms_bot
 population PLAYER`) plays a player against the reference population (the
 heuristic, the investor and every champion: `mlp`, `pi03`, `pf01`), leaving
 the player itself out, all in Rust: 500 games against each on seeds 0-499
@@ -148,7 +148,7 @@ each player and the sign test's z. The results are the same with any
 `--threads` (8 by default). The champion's run takes a few minutes:
 
 ```sh
-uv run python -m minimax_games.games.star_realms population my-candidate.npz --paired docs/population/pf01
+uv run python -m star_realms_bot population my-candidate.npz --paired docs/population/pf01
 ```
 
 Results: "Milestone 9: the reference population and pf01's baseline" in
@@ -156,7 +156,7 @@ Results: "Milestone 9: the reference population and pf01's baseline" in
 
 ### Probing a Star Realms judgement
 
-`task probe -- synergy` (`python -m minimax_games.games.star_realms probe
+`task probe -- synergy` (`python -m star_realms_bot probe
 synergy`) puts a question from Star Realms strategy to a trained judgement
 (docs/star-realms.md, How its understanding is judged). It plays the
 champion's games against itself in Rust (`--model`, `pf01` by default;
@@ -197,7 +197,7 @@ recording of other games, or one whose models have changed since.
 
 ### Profiling the Star Realms search
 
-`task profile` (`python -m minimax_games.games.star_realms profile`) runs the
+`task profile` (`python -m star_realms_bot profile`) runs the
 cheat's real workload under a profiler: its budgeted decisions (2 turns, 5,000
 nodes) at the 8 benchmark positions and in the first 6 turns of seed 0's
 cheat-vs-heuristic game (`--positions`, `--budget`, `--turns`, `--game-seed`,
@@ -231,7 +231,7 @@ but needs `sudo` on macOS, so it can't run unattended.)
 
 ## Releasing
 
-The version lives in `pyproject.toml` only; `minimax_games.__version__` reads it
+The version lives in `pyproject.toml` only; `star_realms_bot.__version__` reads it
 from the installed package metadata.
 
 Feature PRs don't change the version. To release, open a PR that only bumps it

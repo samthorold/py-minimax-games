@@ -1,7 +1,7 @@
 [project]
-name = "minimax-games"
+name = "star-realms-bot"
 version = "0.7.0"
-description = "Minimax search to play various games."
+description = "A Star Realms bot: search, planning and learned play."
 authors = [
     {name = "Sam Thorold", email = "sam.thorold@gmail.com"},
 ]
@@ -34,7 +34,7 @@ play = [
 ]
 
 # maturin builds the package with its Rust extension module,
-# `minimax_games._native`, from the crate in rust/ (docs/star-realms.md,
+# `star_realms_bot._native`, from the crate in rust/ (docs/star-realms.md,
 # "Compiled engine"). Bounded to a minor version, as uv_build was: upgrade it
 # deliberately, checking that `uv build` still makes the sdist and the wheel.
 [build-system]
@@ -43,7 +43,7 @@ build-backend = "maturin"
 
 [tool.maturin]
 manifest-path = "rust/Cargo.toml"
-module-name = "minimax_games._native"
+module-name = "star_realms_bot._native"
 python-source = "src"
 features = ["python"]
 # So a wheel built from the sdist uses the pinned toolchain too.

@@ -12,8 +12,8 @@ import time
 
 import numpy as np
 
-from minimax_games.games.star_realms import regret
-from minimax_games.games.star_realms.value import load
+from star_realms_bot import regret
+from star_realms_bot.value import load
 
 threads = int(sys.argv[1]) if len(sys.argv) > 1 else 2
 players = [tuple(map(int, a.split(":"))) for a in sys.argv[2:]] or [

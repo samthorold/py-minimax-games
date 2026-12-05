@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from minimax_games.games.star_realms import recording, value
-from minimax_games.games.star_realms.cli import main
+from star_realms_bot import recording, value
+from star_realms_bot.cli import main
 
 SMALL = ("--worlds", "1", "--budget", "40")
 """A planner cheap enough for tests."""

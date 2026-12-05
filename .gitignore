@@ -13,7 +13,7 @@ pyrightconfig.json
 profiles/
 rust/target
 # The extension module maturin builds into the source tree for editable installs.
-src/minimax_games/*.so
+src/star_realms_bot/*.so
 .claude/worktrees/
 
 # Policy iteration runs (`iterate`): their data are large and regenerable.

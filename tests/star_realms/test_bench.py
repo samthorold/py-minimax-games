@@ -1,7 +1,7 @@
 import random
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.bench import (
+from star_realms_bot import rules
+from star_realms_bot.bench import (
     POSITIONS,
     decision,
     position,
@@ -9,10 +9,10 @@ from minimax_games.games.star_realms.bench import (
     search,
     turn_tree,
 )
-from minimax_games.games.star_realms.cheat import CheatBot, decide
-from minimax_games.games.star_realms.cli import main
-from minimax_games.games.star_realms.sampler import vote
-from minimax_games.games.star_realms.view import observe
+from star_realms_bot.cheat import CheatBot, decide
+from star_realms_bot.cli import main
+from star_realms_bot.sampler import vote
+from star_realms_bot.view import observe
 
 
 def test_a_position_is_the_start_of_a_seeded_greedy_game_turn():

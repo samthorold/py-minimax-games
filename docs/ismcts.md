@@ -1,6 +1,6 @@
 # ISMCTS: design reference
 
-Research notes for issue #117 (generic ISMCTS in `search/`, and an ISMCTS bot for Star Realms), written 2026-10-20 and committed with the implementation (`src/minimax_games/search/ismcts.py`, `src/minimax_games/games/star_realms/ismcts.py`). Every claim about the literature cites a source in [References](#6-references); anything not checked against the source itself is marked **(unverified)**. Claims about this repo cite its docs or code. Measurements are in [star-realms-results.md](star-realms-results.md), "Milestone 5: ISMCTS".
+Research notes for issue #117 (generic ISMCTS in `search/`, and an ISMCTS bot for Star Realms), written 2026-10-20 and committed with the implementation (`src/star_realms_bot/search/ismcts.py`, `src/star_realms_bot/ismcts.py`). Every claim about the literature cites a source in [References](#6-references); anything not checked against the source itself is marked **(unverified)**. Claims about this repo cite its docs or code. Measurements are in [star-realms-results.md](star-realms-results.md), "Milestone 5: ISMCTS".
 
 **Outcome** (results, Milestone 5: ISMCTS): at the sampler's time per decision, ISMCTS plays level with it, as §1 predicted: 34.6% against the heuristic to the sampler's 33.4% on seeds 0-499 (+6 on 184 discordant seeds, p = 0.71), and 48.6% head to head. 4x the iterations gained nothing on seeds 0-199. The leaf settings mattered more than the exploration constant.
 

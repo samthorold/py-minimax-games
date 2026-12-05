@@ -9,10 +9,10 @@ one Rust batch on 2 threads.
 import sys
 import time
 
-from minimax_games.games.star_realms import selfplay
-from minimax_games.games.star_realms.reply import sign_z
-from minimax_games.games.star_realms.sprt import wilson
-from minimax_games.games.star_realms.value import load
+from star_realms_bot import selfplay
+from star_realms_bot.reply import sign_z
+from star_realms_bot.sprt import wilson
+from star_realms_bot.value import load
 
 worlds, budget = int(sys.argv[1]), int(sys.argv[2])
 seeds = range(24_050_000, 24_050_000 + int(sys.argv[3]))

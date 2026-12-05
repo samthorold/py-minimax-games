@@ -1,5 +1,5 @@
 """Differential tests: the Rust planner's enumeration
-(`minimax_games._native.star_realms.plan_ends`) against the Python planner,
+(`star_realms_bot._native.star_realms.plan_ends`) against the Python planner,
 the reference (docs/star-realms.md, Compiled engine: the planner).
 
 Both list the ends of a turn in the same order, so the Python planner's
@@ -16,21 +16,21 @@ from typing import Any
 import numpy as np
 import pytest
 
-from minimax_games._native import star_realms as native
-from minimax_games.games.star_realms import features
-from minimax_games.games.star_realms.bots import GreedyBot, HeuristicBot
-from minimax_games.games.star_realms.evaluate import evaluate
-from minimax_games.games.star_realms.match import play_match
-from minimax_games.games.star_realms.planner import (
+from star_realms_bot import features
+from star_realms_bot._native import star_realms as native
+from star_realms_bot.bots import GreedyBot, HeuristicBot
+from star_realms_bot.evaluate import evaluate
+from star_realms_bot.match import play_match
+from star_realms_bot.planner import (
     Backend,
     PlannerBot,
     native_state,
     plan,
 )
-from minimax_games.games.star_realms.state import GameState
-from minimax_games.games.star_realms.turn_sizes import turn_starts
-from minimax_games.games.star_realms.value import ValueEvaluator, load
-from minimax_games.games.star_realms.view import observe, sample_world
+from star_realms_bot.state import GameState
+from star_realms_bot.turn_sizes import turn_starts
+from star_realms_bot.value import ValueEvaluator, load
+from star_realms_bot.view import observe, sample_world
 from tests.star_realms.test_native import snapshot
 from tests.star_realms.test_planner import with_a_draw
 

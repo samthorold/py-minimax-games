@@ -2,13 +2,13 @@ from dataclasses import replace
 
 import pytest
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.action import EndTurn
-from minimax_games.games.star_realms.bench import turn_tree
-from minimax_games.games.star_realms.bots import HeuristicBot
-from minimax_games.games.star_realms.cli import main
-from minimax_games.games.star_realms.state import GameState
-from minimax_games.games.star_realms.turn_sizes import (
+from star_realms_bot import rules
+from star_realms_bot.action import EndTurn
+from star_realms_bot.bench import turn_tree
+from star_realms_bot.bots import HeuristicBot
+from star_realms_bot.cli import main
+from star_realms_bot.state import GameState
+from star_realms_bot.turn_sizes import (
     TurnEnds,
     game_turn_sizes,
     quantile,
@@ -18,7 +18,7 @@ from minimax_games.games.star_realms.turn_sizes import (
     turn_starts,
     unordered,
 )
-from minimax_games.games.star_realms.view import observe
+from star_realms_bot.view import observe
 
 
 def brute_force(state: GameState) -> tuple[set[GameState], set[GameState]]:

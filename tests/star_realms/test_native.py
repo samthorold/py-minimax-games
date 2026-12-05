@@ -1,4 +1,4 @@
-"""Differential tests: the Rust engine (`minimax_games._native.star_realms`)
+"""Differential tests: the Rust engine (`star_realms_bot._native.star_realms`)
 against the Python engine, the reference, on full-deck games.
 
 Seeds deal the same game in both (the Rust engine reproduces CPython's
@@ -16,19 +16,19 @@ from typing import Any, get_args
 
 import pytest
 
-from minimax_games._native import star_realms as native
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.action import Action, Choose, PlayCard
-from minimax_games.games.star_realms.bots import HeuristicBot, InvestorBot, greedy_move
-from minimax_games.games.star_realms.card import Card
-from minimax_games.games.star_realms.catalogue import CATALOGUE, SCOUT, VIPER
-from minimax_games.games.star_realms.effect import Choice
-from minimax_games.games.star_realms.state import (
+from star_realms_bot import rules
+from star_realms_bot._native import star_realms as native
+from star_realms_bot.action import Action, Choose, PlayCard
+from star_realms_bot.bots import HeuristicBot, InvestorBot, greedy_move
+from star_realms_bot.card import Card
+from star_realms_bot.catalogue import CATALOGUE, SCOUT, VIPER
+from star_realms_bot.effect import Choice
+from star_realms_bot.state import (
     NO_FACTIONS_PLAYED,
     GameState,
     PlayerState,
 )
-from minimax_games.games.star_realms.view import (
+from star_realms_bot.view import (
     PlayerView,
     View,
     observe,

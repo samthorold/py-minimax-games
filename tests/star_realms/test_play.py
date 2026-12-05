@@ -9,23 +9,23 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.action import Copy, EndTurn, PlayCard
-from minimax_games.games.star_realms.bots import HeuristicBot, RandomBot
-from minimax_games.games.star_realms.catalogue import CATALOGUE
-from minimax_games.games.star_realms.effect import (
+from star_realms_bot import rules
+from star_realms_bot.action import Copy, EndTurn, PlayCard
+from star_realms_bot.bots import HeuristicBot, RandomBot
+from star_realms_bot.catalogue import CATALOGUE
+from star_realms_bot.effect import (
     Choice,
     Combat,
     CopyShip,
     DrawPerFactionCard,
 )
-from minimax_games.games.star_realms.play.engine import Engine
-from minimax_games.games.star_realms.play.game import Game, ReplayError, replay
-from minimax_games.games.star_realms.play.labels import colour, details, name
-from minimax_games.games.star_realms.play.main import Config, offered_bots, read_config
-from minimax_games.games.star_realms.play.web import create_app
-from minimax_games.games.star_realms.state import GameState, PlayerState
-from minimax_games.games.star_realms.view import observe, sample_world
+from star_realms_bot.play.engine import Engine
+from star_realms_bot.play.game import Game, ReplayError, replay
+from star_realms_bot.play.labels import colour, details, name
+from star_realms_bot.play.main import Config, offered_bots, read_config
+from star_realms_bot.play.web import create_app
+from star_realms_bot.state import GameState, PlayerState
+from star_realms_bot.view import observe, sample_world
 
 BOTS = {"random": RandomBot, "heuristic": lambda seed: HeuristicBot()}
 

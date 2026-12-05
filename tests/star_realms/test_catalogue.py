@@ -3,9 +3,9 @@ from collections import Counter
 
 import pytest
 
-from minimax_games.games.star_realms import catalogue
-from minimax_games.games.star_realms.card import Card, CardType, Faction
-from minimax_games.games.star_realms.effect import (
+from star_realms_bot import catalogue
+from star_realms_bot.card import Card, CardType, Faction
+from star_realms_bot.effect import (
     Authority,
     Choice,
     Combat,

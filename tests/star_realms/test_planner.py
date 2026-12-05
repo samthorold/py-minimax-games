@@ -3,14 +3,14 @@ from dataclasses import fields, replace
 
 import pytest
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.action import Action, EndTurn
-from minimax_games.games.star_realms.bench import position
-from minimax_games.games.star_realms.bots import BenchmarkBot, GreedyBot
-from minimax_games.games.star_realms.catalogue import CATALOGUE, SCOUT, VIPER
-from minimax_games.games.star_realms.evaluate import evaluate
-from minimax_games.games.star_realms.match import MatchTooLong, play_match
-from minimax_games.games.star_realms.planner import (
+from star_realms_bot import rules
+from star_realms_bot.action import Action, EndTurn
+from star_realms_bot.bench import position
+from star_realms_bot.bots import BenchmarkBot, GreedyBot
+from star_realms_bot.catalogue import CATALOGUE, SCOUT, VIPER
+from star_realms_bot.evaluate import evaluate
+from star_realms_bot.match import MatchTooLong, play_match
+from star_realms_bot.planner import (
     BUDGET,
     WORLDS,
     PlannerBot,
@@ -18,14 +18,14 @@ from minimax_games.games.star_realms.planner import (
     plan,
     reveals,
 )
-from minimax_games.games.star_realms.state import GameState, PlayerState
-from minimax_games.games.star_realms.turn_sizes import (
+from star_realms_bot.state import GameState, PlayerState
+from star_realms_bot.turn_sizes import (
     turn_ends,
     turn_starts,
     unordered,
 )
-from minimax_games.games.star_realms.value import ValueEvaluator, load
-from minimax_games.games.star_realms.view import View, observe, sample_world
+from star_realms_bot.value import ValueEvaluator, load
+from star_realms_bot.view import View, observe, sample_world
 
 
 def ends_turn(action: Action, child: GameState) -> bool:

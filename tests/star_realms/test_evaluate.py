@@ -4,15 +4,15 @@ import typing
 
 import pytest
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.card import Card, CardType, Faction
-from minimax_games.games.star_realms.catalogue import (
+from star_realms_bot import rules
+from star_realms_bot.card import Card, CardType, Faction
+from star_realms_bot.catalogue import (
     CATALOGUE,
     SCOUT,
     STARTING_DECK,
     VIPER,
 )
-from minimax_games.games.star_realms.effect import (
+from star_realms_bot.effect import (
     AcquireShipFreeOnTop,
     AllyForAllFactions,
     Authority,
@@ -34,8 +34,8 @@ from minimax_games.games.star_realms.effect import (
     ShipsGainCombat,
     Trade,
 )
-from minimax_games.games.star_realms.evaluate import effect_value, evaluate
-from minimax_games.games.star_realms.state import GameState, PlayerState
+from star_realms_bot.evaluate import effect_value, evaluate
+from star_realms_bot.state import GameState, PlayerState
 
 
 def seeded_states(seed: int, moves: int = 60) -> list[GameState]:

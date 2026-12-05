@@ -6,8 +6,8 @@ from collections.abc import Iterator
 
 import pytest
 
-from minimax_games.games.star_realms import rules, transcript
-from minimax_games.games.star_realms.action import (
+from star_realms_bot import rules, transcript
+from star_realms_bot.action import (
     Acquire,
     AcquireFreeShip,
     AcquireOnTop,
@@ -29,20 +29,20 @@ from minimax_games.games.star_realms.action import (
     UseAlly,
     UseBase,
 )
-from minimax_games.games.star_realms.bots import (
+from star_realms_bot.bots import (
     BenchmarkBot,
     Bot,
     GreedyBot,
     RandomBot,
 )
-from minimax_games.games.star_realms.catalogue import CATALOGUE, EXPLORER, SCOUT, VIPER
-from minimax_games.games.star_realms.effect import Authority, Combat, Draw
-from minimax_games.games.star_realms.ismcts import IsmctsBot
-from minimax_games.games.star_realms.match import MatchTooLong, play_match
-from minimax_games.games.star_realms.planner import PlannerBot
-from minimax_games.games.star_realms.sampler import SamplerBot
-from minimax_games.games.star_realms.state import GameState
-from minimax_games.games.star_realms.view import View, observe, sample_world
+from star_realms_bot.catalogue import CATALOGUE, EXPLORER, SCOUT, VIPER
+from star_realms_bot.effect import Authority, Combat, Draw
+from star_realms_bot.ismcts import IsmctsBot
+from star_realms_bot.match import MatchTooLong, play_match
+from star_realms_bot.planner import PlannerBot
+from star_realms_bot.sampler import SamplerBot
+from star_realms_bot.state import GameState
+from star_realms_bot.view import View, observe, sample_world
 
 SEEDS = range(50)
 

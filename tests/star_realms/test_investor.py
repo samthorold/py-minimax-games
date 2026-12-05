@@ -3,8 +3,8 @@ valuing cards for a long game while the game is long."""
 
 import dataclasses
 
-from minimax_games.games.star_realms import rules
-from minimax_games.games.star_realms.action import (
+from star_realms_bot import rules
+from star_realms_bot.action import (
     Acquire,
     AcquireOnTop,
     Action,
@@ -12,16 +12,16 @@ from minimax_games.games.star_realms.action import (
     Discard,
     EndTurn,
 )
-from minimax_games.games.star_realms.bots import HeuristicBot, InvestorBot
-from minimax_games.games.star_realms.card import Card
-from minimax_games.games.star_realms.catalogue import CATALOGUE, EXPLORER, SCOUT, VIPER
-from minimax_games.games.star_realms.effect import (
+from star_realms_bot.bots import HeuristicBot, InvestorBot
+from star_realms_bot.card import Card
+from star_realms_bot.catalogue import CATALOGUE, EXPLORER, SCOUT, VIPER
+from star_realms_bot.effect import (
     Combat,
     Draw,
     ScrapHandOrDiscard,
     Trade,
 )
-from minimax_games.games.star_realms.view import View, observe
+from star_realms_bot.view import View, observe
 
 VIEW = observe(rules.new_game(seed=1), 0)
 

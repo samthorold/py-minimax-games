@@ -1,19 +1,19 @@
 import pytest
 
-from minimax_games.games.star_realms import transcript
-from minimax_games.games.star_realms.action import Action, EndTurn
-from minimax_games.games.star_realms.bots import GreedyBot, RandomBot
-from minimax_games.games.star_realms.cli import BOTS
-from minimax_games.games.star_realms.match import play_match
-from minimax_games.games.star_realms.sprt import Hypothesis, Sprt
-from minimax_games.games.star_realms.tournament import (
+from star_realms_bot import transcript
+from star_realms_bot.action import Action, EndTurn
+from star_realms_bot.bots import GreedyBot, RandomBot
+from star_realms_bot.cli import BOTS
+from star_realms_bot.match import play_match
+from star_realms_bot.sprt import Hypothesis, Sprt
+from star_realms_bot.tournament import (
     TournamentResult,
     combine,
     play_paired,
     play_sprt,
     play_tournament,
 )
-from minimax_games.games.star_realms.view import View
+from star_realms_bot.view import View
 
 
 def greedy(seed: int) -> GreedyBot:
