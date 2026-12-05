@@ -18,7 +18,7 @@ use pyo3::types::{PyDict, PyList, PyTuple};
 use crate::star_realms::bots::{greedy_move, play_greedy};
 use crate::star_realms::card::{Card, Effect};
 use crate::star_realms::features;
-use crate::star_realms::heuristic::{heuristic_move, play_heuristic};
+use crate::star_realms::heuristic::{heuristic_move, investor_move, play_heuristic};
 use crate::star_realms::planner::{Replies, enumerate};
 use crate::star_realms::regret::{
     Keying, Policy, rollouts as regret_rollouts, shortlist as regret_shortlist,
@@ -331,6 +331,13 @@ impl Game {
     fn heuristic_move<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
         let view = observe(&self.state, self.state.current);
         to_py(py, heuristic_move(&view, &legal_actions(&self.state)))
+    }
+
+    /// The investor's choice now, from the current player's view
+    /// (`bots.InvestorBot.choose`).
+    fn investor_move<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let view = observe(&self.state, self.state.current);
+        to_py(py, investor_move(&view, &legal_actions(&self.state)))
     }
 
     /// What `observer` knows (`view.observe`), as a dict of the `View`
@@ -720,13 +727,15 @@ fn predict<'py>(
     Ok(p.into_pyarray(py))
 }
 
-/// A player from a dict: `{"kind": "greedy"}`, `{"kind": "heuristic"}` or
+/// A player from a dict: `{"kind": "greedy"}`, `{"kind": "heuristic"}`,
+/// `{"kind": "investor"}` or
 /// `{"kind": "planner", "worlds": n, "budget": n, "model": {...}}`.
 fn seat_player(d: &Bound<'_, PyDict>) -> PyResult<Player> {
     let kind: String = item(d, "kind")?;
     Ok(match kind.as_str() {
         "greedy" => Player::Greedy,
         "heuristic" => Player::Heuristic,
+        "investor" => Player::Investor,
         "planner" => {
             let worlds: usize = item(d, "worlds")?;
             let budget: usize = item(d, "budget")?;
@@ -757,7 +766,7 @@ fn seat_player(d: &Bound<'_, PyDict>) -> PyResult<Player> {
         }
         other => {
             return Err(PyValueError::new_err(format!(
-                "no player {other:?}: 'greedy', 'heuristic' or 'planner'"
+                "no player {other:?}: 'greedy', 'heuristic', 'investor' or 'planner'"
             )));
         }
     })

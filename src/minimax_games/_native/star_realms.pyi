@@ -26,6 +26,8 @@ class Game:
     def greedy_move(self) -> NativeAction: ...
     def heuristic_move(self) -> NativeAction:
         """The heuristic bot's choice from the current player's view."""
+    def investor_move(self) -> NativeAction:
+        """The investor's choice from the current player's view."""
     def observe(self, observer: int) -> dict[str, Any]:
         """What `observer` knows (`view.observe`)."""
     def sample_world(self, observer: int, seed: int) -> Game:
@@ -115,8 +117,9 @@ def self_play(
     replies: bool = False,
 ) -> dict[str, Any]:
     """Play `games`, `(seed, seat 0, seat 1)` with the seats as indices into
-    `players` (`{"kind": "greedy"}`, `{"kind": "heuristic"}` or `{"kind":
-    "planner", "worlds": n, "budget": n, "model": {...}}`, with optionally
+    `players` (`{"kind": "greedy"}`, `{"kind": "heuristic"}`,
+    `{"kind": "investor"}` or `{"kind": "planner", "worlds": n, "budget":
+    n, "model": {...}}`, with optionally
     `"reply": {"candidates": n, "worlds": n, "budget": n}` to look through
     the opponent's replies, or None) on `threads`
     threads, the GIL released: the finished games' turn-boundary rows

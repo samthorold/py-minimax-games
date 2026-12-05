@@ -38,8 +38,13 @@ from minimax_games.games.star_realms.effect import (
     Choice,
     Combat,
     DiscardThenDraw,
+    Draw,
+    DrawIfBases,
     DrawPerFactionCard,
     Effect,
+    ScrapFromHand,
+    ScrapHandOrDiscard,
+    ScrapThenDraw,
     Trade,
 )
 from minimax_games.games.star_realms.state import GameState
@@ -313,22 +318,27 @@ def _worth(card: Card, own_turn: int, owned: tuple[Card, ...]) -> float:
     """How much the heuristic bot wants to acquire `card` in its `own_turn`th
     turn, owning `owned` (see its docstring). It values the opponent's buys
     the same way."""
+    worth = _base_worth(card, owned)
+    if own_turn <= ECONOMY_TURNS:
+        return worth + ECONOMY * _trade(card.primary)
+    return worth + AGGRESSION * _combat(card.primary)
+
+
+def _base_worth(card: Card, owned: tuple[Card, ...]) -> float:
+    """The cost, synergy and base defense every buy's worth starts from."""
     worth = card.cost
     if card.faction is not None:
         worth += SYNERGY * sum(c.faction is card.faction for c in owned)
     if card.type is CardType.BASE:
         worth += BASE_DEFENSE * (card.defense or 0)
-    if own_turn <= ECONOMY_TURNS:
-        worth += ECONOMY * _trade(card.primary)
-    else:
-        worth += AGGRESSION * _combat(card.primary)
     return worth
 
 
-def _keep(card: Card, view: View) -> float:
+def _keep(card: Card, economy: bool) -> float:
     """How much the heuristic bot wants to keep `card` in hand rather than
-    discard it (see its docstring)."""
-    if (view.turn + 1) // 2 <= ECONOMY_TURNS:
+    discard it (see its docstring), playing for trade if `economy`, else
+    for combat."""
+    if economy:
         return card.cost + ECONOMY * _trade(card.primary)
     return card.cost + AGGRESSION * _combat(card.primary)
 
@@ -338,12 +348,12 @@ def _cheapest(action: CardChoice) -> tuple[int, str]:
     return action.card.cost, action.card.name
 
 
-def _least_wanted(choices: list[CardChoice], view: View) -> CardChoice:
+def _least_wanted(choices: list[CardChoice], economy: bool) -> CardChoice:
     """Of `choices`, the card the heuristic bot least wants to play (see its
     docstring), ties broken by name."""
 
     def key(action: CardChoice) -> tuple[float, str]:
-        return _keep(action.card, view), action.card.name
+        return _keep(action.card, economy), action.card.name
 
     return min(choices, key=key)
 
@@ -446,7 +456,7 @@ class HeuristicBot:
 
     def choose(self, view: View, actions: tuple[Action, ...]) -> Action:
         if (forced := _forced(view.must_scrap, actions)) is not None:
-            return _least_wanted(forced, view)
+            return _least_wanted(forced, self._economy(view))
         if options := _choices(actions):
             return self._choose(view, options)
         if recycles := _recycles(actions):
@@ -456,7 +466,8 @@ class HeuristicBot:
         if culls := _scraps_to_draw(actions):
             return self._scrap_to_draw(view, culls)
         if copies := _copies(actions):
-            return min(copies, key=lambda a: (-_keep(a.card, view), a.card.name))
+            economy = self._economy(view)
+            return min(copies, key=lambda a: (-_keep(a.card, economy), a.card.name))
         if (thin := self._thin(view, actions)) is not None:
             return thin
         for action in actions:
@@ -499,9 +510,10 @@ class HeuristicBot:
         only = [a for a in recycles if all(c in starters for c in a.cards)] or [
             a for a in recycles if len(a.cards) == 1
         ]
+        economy = self._economy(view)
 
         def key(action: Recycle) -> tuple[int, float, tuple[str, ...]]:
-            keep = sum(_keep(card, view) for card in action.cards)
+            keep = sum(_keep(card, economy) for card in action.cards)
             return -len(action.cards), keep, tuple(c.name for c in action.cards)
 
         return min(only, key=key)
@@ -509,10 +521,11 @@ class HeuristicBot:
     def _scrap_to_draw(self, view: View, culls: list[ScrapAndDraw]) -> Action:
         starters = (SCOUT, VIPER)
         only = [a for a in culls if all(c in starters for c in a.hand + a.discard)]
+        economy = self._economy(view)
 
         def key(action: ScrapAndDraw) -> tuple[int, int, float, tuple[str, ...]]:
             cards = action.hand + action.discard
-            keep = sum(_keep(card, view) for card in cards)
+            keep = sum(_keep(card, economy) for card in cards)
             names = tuple(c.name for c in cards)
             return -len(cards), -len(action.discard), keep, names
 
@@ -520,7 +533,7 @@ class HeuristicBot:
 
     def _best_gain(self, view: View, options: list[Choose]) -> Action:
         low = view.players[view.observer].authority <= LOW_AUTHORITY
-        economy = (view.turn + 1) // 2 <= ECONOMY_TURNS
+        economy = self._economy(view)
 
         def key(action: Choose) -> tuple[int, int, int, int]:
             trade, combat = _trade(action.option), _combat(action.option)
@@ -539,7 +552,7 @@ class HeuristicBot:
             a for a in actions if isinstance(a, ScrapHandCard) and a.card in starters
         ]
         scraps = from_discard or from_hand
-        return _least_wanted(scraps, view) if scraps else None
+        return _least_wanted(scraps, self._economy(view)) if scraps else None
 
     def _buy(self, view: View, actions: tuple[Action, ...]) -> Action | None:
         buys = [a for a in actions if isinstance(a, Acquire)]
@@ -550,10 +563,18 @@ class HeuristicBot:
     ) -> A:
         """Of `acquires`, the card worth most (see 4), ties broken by name."""
         owned = _owned(view)
-        own_turn = (view.turn + 1) // 2
         return min(
-            acquires, key=lambda a: (-_worth(a.card, own_turn, owned), a.card.name)
+            acquires, key=lambda a: (-self._worth(a.card, view, owned), a.card.name)
         )
+
+    def _worth(self, card: Card, view: View, owned: tuple[Card, ...]) -> float:
+        """How much the bot wants to acquire `card` (see 4), owning `owned`."""
+        return _worth(card, (view.turn + 1) // 2, owned)
+
+    def _economy(self, view: View) -> bool:
+        """Whether the bot plays for trade rather than combat now: in its
+        first `ECONOMY_TURNS` turns."""
+        return (view.turn + 1) // 2 <= ECONOMY_TURNS
 
     def _deny(self, view: View, actions: tuple[Action, ...]) -> Action | None:
         scraps = [a for a in actions if isinstance(a, ScrapTradeRowCard)]
@@ -606,3 +627,83 @@ class HeuristicBot:
         if AttackPlayer() in actions:
             return AttackPlayer()
         return None
+
+
+INVESTMENT = 1.0
+"""What each point of primary trade, each card drawn and each scrap from hand
+or discard pile adds to the investor's buy while the game is long."""
+
+
+def _draws(effects: tuple[Effect, ...]) -> int:
+    """The cards `effects` draw, not counting "or" choices."""
+    return sum(
+        e.cards for e in effects if isinstance(e, Draw | DrawIfBases | ScrapThenDraw)
+    )
+
+
+def _scraps(effects: tuple[Effect, ...]) -> int:
+    """The abilities among `effects` that scrap from hand or discard pile."""
+    return sum(
+        isinstance(e, ScrapHandOrDiscard | ScrapThenDraw | ScrapFromHand)
+        for e in effects
+    )
+
+
+LONG_STARTERS = 2
+"""The game stops being long for the investor once it owns at most this many
+Vipers and Scouts."""
+
+LONG_AUTHORITY = 20
+"""The game stops being long for the investor once the opponent's Authority
+is at most this."""
+
+
+def _long(view: View) -> bool:
+    """Whether the game is still long for the investor: it owns more than
+    `LONG_STARTERS` Vipers and Scouts and the opponent has more than
+    `LONG_AUTHORITY` Authority."""
+    if view.players[1 - view.observer].authority <= LONG_AUTHORITY:
+        return False
+    starters = sum(c in (SCOUT, VIPER) for c in _owned(view))
+    return starters > LONG_STARTERS
+
+
+class InvestorBot(HeuristicBot):
+    """The investor: the heuristic, investing for a long game
+    (docs/star-realms.md, the ladder of baselines).
+
+    It plays exactly as `HeuristicBot` does but in how it values cards.
+    The game is long while it owns more than `LONG_STARTERS` Vipers and
+    Scouts and the opponent has more than `LONG_AUTHORITY` Authority, read
+    afresh at each decision (a game that is short again is long again, as
+    when the opponent gains Authority back above the line). While it is:
+
+    - it buys (4, and the free ship in 0) the card worth most, a card being
+      worth its cost, `SYNERGY` and `BASE_DEFENSE` as the heuristic's, plus
+      `INVESTMENT` per point of primary trade, per card its primary and ally
+      abilities draw (Draw, Embassy Yacht's conditional draw, Brain World's),
+      and per ability among them that scraps from hand or discard pile
+      (Trade Bot, Patrol Mech's ally, Brain World, Machine Base, ...), with
+      nothing for combat. "Or" choices and scrap abilities of the card
+      itself aren't counted;
+    - its "or" choices take trade, as the heuristic's do in its economy
+      turns (Authority still first when its own is low);
+    - it keeps trade over combat when giving up cards (0, 1), as the
+      heuristic does in its economy turns.
+
+    Once the game isn't long, it values, chooses and keeps as the heuristic
+    does after its economy turns. Its denial of Trade Row cards (5) still
+    values the opponent's buys as the heuristic would: that is its model of
+    the opponent, not how it values its own cards.
+    """
+
+    def _worth(self, card: Card, view: View, owned: tuple[Card, ...]) -> float:
+        if not _long(view):
+            return _worth(card, ECONOMY_TURNS + 1, owned)
+        played = card.primary + card.ally
+        return _base_worth(card, owned) + INVESTMENT * (
+            _trade(card.primary) + _draws(played) + _scraps(played)
+        )
+
+    def _economy(self, view: View) -> bool:
+        return _long(view)

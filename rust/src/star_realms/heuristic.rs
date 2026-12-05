@@ -1,5 +1,6 @@
-//! The heuristic baseline (`bots.HeuristicBot`), and a whole
-//! heuristic-vs-heuristic game.
+//! The heuristic baseline (`bots.HeuristicBot`) and the investor
+//! (`bots.InvestorBot`, the heuristic valuing cards for a long game), and a
+//! whole heuristic-vs-heuristic game.
 //!
 //! It chooses from a view, as the Python bot does, and the differential
 //! tests check it chooses the same action at every decision. Its scores
@@ -108,9 +109,9 @@ fn guard(player: &PlayerView) -> i32 {
         .sum()
 }
 
-/// How much the bot wants to acquire `card` in its `own_turn`th turn,
-/// owning `owned` (`bots._worth`), summed in Python's order.
-fn worth(card: Card, own_turn: u32, owned: &[Card]) -> f64 {
+/// The cost, synergy and base defense every card's worth starts from
+/// (`bots._worth`'s first terms), summed in Python's order.
+fn base_worth(card: Card, owned: &[Card]) -> f64 {
     let data = card.data();
     let mut worth = f64::from(data.cost);
     if let Some(faction) = data.faction {
@@ -123,35 +124,149 @@ fn worth(card: Card, own_turn: u32, owned: &[Card]) -> f64 {
     if data.card_type == CardType::Base {
         worth += BASE_DEFENSE * f64::from(data.defense);
     }
-    if own_turn <= ECONOMY_TURNS {
-        worth += ECONOMY * f64::from(trade(data.primary));
-    } else {
-        worth += AGGRESSION * f64::from(combat(data.primary));
-    }
     worth
 }
 
-/// How much the bot wants to keep `card` in hand rather than discard it
-/// (`bots._keep`).
-fn keep(card: Card, view: &View) -> f64 {
+/// How much the bot wants to acquire `card` in its `own_turn`th turn,
+/// owning `owned` (`bots._worth`), summed in Python's order.
+fn worth(card: Card, own_turn: u32, owned: &[Card]) -> f64 {
     let data = card.data();
-    if own_turn(view) <= ECONOMY_TURNS {
+    let worth = base_worth(card, owned);
+    if own_turn <= ECONOMY_TURNS {
+        worth + ECONOMY * f64::from(trade(data.primary))
+    } else {
+        worth + AGGRESSION * f64::from(combat(data.primary))
+    }
+}
+
+/// How much the bot wants to keep `card` in hand rather than discard it,
+/// playing for trade if `economy`, else for combat (`bots._keep`).
+fn keep(card: Card, economy: bool) -> f64 {
+    let data = card.data();
+    if economy {
         f64::from(data.cost) + ECONOMY * f64::from(trade(data.primary))
     } else {
         f64::from(data.cost) + AGGRESSION * f64::from(combat(data.primary))
     }
 }
 
-/// Python's `sum(keep(card, view) for card in cards)`: from the int 0, in
-/// order.
-fn keep_sum(cards: &[Card], view: &View) -> f64 {
-    cards.iter().fold(0.0, |sum, &card| sum + keep(card, view))
+/// Python's `sum(keep(card, economy) for card in cards)`: from the int 0,
+/// in order.
+fn keep_sum(cards: &[Card], economy: bool) -> f64 {
+    cards
+        .iter()
+        .fold(0.0, |sum, &card| sum + keep(card, economy))
 }
 
 /// Of `cards`, the one the bot least wants to play, ties by name
 /// (`bots._least_wanted`).
-fn least_wanted(cards: impl IntoIterator<Item = Card>, view: &View) -> Option<Card> {
-    first_min(cards, |&c| (keep(c, view), c.name()))
+fn least_wanted(cards: impl IntoIterator<Item = Card>, economy: bool) -> Option<Card> {
+    first_min(cards, |&c| (keep(c, economy), c.name()))
+}
+
+/// What each point of primary trade, each card drawn and each scrap from
+/// hand or discard pile adds to the investor's buy while the game is long
+/// (`bots.INVESTMENT`).
+pub const INVESTMENT: f64 = 1.0;
+/// The game stops being long for the investor once it owns at most this
+/// many Vipers and Scouts (`bots.LONG_STARTERS`).
+pub const LONG_STARTERS: usize = 2;
+/// The game stops being long for the investor once the opponent's
+/// Authority is at most this (`bots.LONG_AUTHORITY`).
+pub const LONG_AUTHORITY: i32 = 20;
+
+/// Which bot chooses: they differ only in how they value cards.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Style {
+    /// `bots.HeuristicBot`.
+    Heuristic,
+    /// `bots.InvestorBot`: the heuristic, investing for a long game.
+    Investor,
+}
+
+/// The cards `effects` draw, not counting "or" choices (`bots._draws`).
+fn draws(effects: &[Effect]) -> usize {
+    effects
+        .iter()
+        .map(|e| match *e {
+            Effect::Draw(n) => n,
+            Effect::DrawIfBases { cards, .. } => cards,
+            Effect::ScrapThenDraw(n) => n as usize,
+            _ => 0,
+        })
+        .sum()
+}
+
+/// The abilities among `effects` that scrap from hand or discard pile
+/// (`bots._scraps`).
+fn scraps(effects: &[Effect]) -> usize {
+    effects
+        .iter()
+        .filter(|e| {
+            matches!(
+                e,
+                Effect::ScrapHandOrDiscard(_) | Effect::ScrapThenDraw(_) | Effect::ScrapFromHand
+            )
+        })
+        .count()
+}
+
+/// Whether the game is still long for the investor (`bots._long`).
+fn long(view: &View) -> bool {
+    if view.players[1 - view.observer].authority <= LONG_AUTHORITY {
+        return false;
+    }
+    let me = &view.players[view.observer];
+    let starters = [&me.hand, &me.unseen, &me.in_play, &me.discard, &me.bases]
+        .into_iter()
+        .flatten()
+        .filter(|&&c| is_starter(c))
+        .count();
+    starters > LONG_STARTERS
+}
+
+/// Whether the bot plays for trade rather than combat now
+/// (`HeuristicBot._economy`, `InvestorBot._economy`).
+fn economy(style: Style, view: &View) -> bool {
+    match style {
+        Style::Heuristic => own_turn(view) <= ECONOMY_TURNS,
+        Style::Investor => long(view),
+    }
+}
+
+/// How the bot values a buy now: as the heuristic does in its `own_turn`th
+/// turn, or as the investor does while the game is long.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Valuing {
+    Turn(u32),
+    Invest,
+}
+
+/// How the bot of `style` values a buy now (`HeuristicBot._worth`,
+/// `InvestorBot._worth`).
+fn valuing(style: Style, view: &View) -> Valuing {
+    match style {
+        Style::Heuristic => Valuing::Turn(own_turn(view)),
+        Style::Investor if long(view) => Valuing::Invest,
+        Style::Investor => Valuing::Turn(ECONOMY_TURNS + 1),
+    }
+}
+
+/// How much the bot wants to acquire `card`, owning `owned`, valuing it
+/// as `valuing` says.
+fn buy_worth(valuing: Valuing, card: Card, owned: &[Card]) -> f64 {
+    match valuing {
+        Valuing::Turn(turn) => worth(card, turn, owned),
+        Valuing::Invest => {
+            let data = card.data();
+            let invested = trade(data.primary) as usize
+                + draws(data.primary)
+                + draws(data.ally)
+                + scraps(data.primary)
+                + scraps(data.ally);
+            base_worth(card, owned) + INVESTMENT * invested as f64
+        }
+    }
 }
 
 fn cards_of(actions: &[Action], pick: fn(Action) -> Option<Card>) -> Vec<Card> {
@@ -162,20 +277,33 @@ fn cards_of(actions: &[Action], pick: fn(Action) -> Option<Card>) -> Vec<Card> {
 /// actions in the game `view` shows. See the Python bot's docstring for the
 /// priority order.
 pub fn heuristic_move(view: &View, actions: &[Action]) -> Action {
+    bot_move(Style::Heuristic, view, actions)
+}
+
+/// `InvestorBot.choose`: the investor's choice among `actions`, as the
+/// heuristic's but for how it values cards.
+pub fn investor_move(view: &View, actions: &[Action]) -> Action {
+    bot_move(Style::Investor, view, actions)
+}
+
+/// The choice of the bot of `style` among `actions`.
+pub fn bot_move(style: Style, view: &View, actions: &[Action]) -> Action {
     // 0. Forced decisions.
     let discards = cards_of(actions, |a| match a {
         Action::Discard(c) => Some(c),
         _ => None,
     });
     if !discards.is_empty() {
-        return Action::Discard(least_wanted(discards, view).expect("a discard"));
+        return Action::Discard(least_wanted(discards, economy(style, view)).expect("a discard"));
     }
     if view.must_scrap > 0 {
         let scraps = cards_of(actions, |a| match a {
             Action::ScrapHandCard(c) => Some(c),
             _ => None,
         });
-        return Action::ScrapHandCard(least_wanted(scraps, view).expect("a scrap from hand"));
+        return Action::ScrapHandCard(
+            least_wanted(scraps, economy(style, view)).expect("a scrap from hand"),
+        );
     }
     let options: Vec<(Card, u8)> = actions
         .iter()
@@ -185,7 +313,7 @@ pub fn heuristic_move(view: &View, actions: &[Action]) -> Action {
         })
         .collect();
     if !options.is_empty() {
-        return choose(view, &options);
+        return choose(style, view, &options);
     }
     let recycles: Vec<&[Card]> = actions
         .iter()
@@ -195,14 +323,14 @@ pub fn heuristic_move(view: &View, actions: &[Action]) -> Action {
         })
         .collect();
     if !recycles.is_empty() {
-        return recycle(view, &recycles);
+        return recycle(style, view, &recycles);
     }
     let frees = cards_of(actions, |a| match a {
         Action::AcquireFreeShip(c) => Some(c),
         _ => None,
     });
     if !frees.is_empty() {
-        return Action::AcquireFreeShip(most_wanted(view, frees));
+        return Action::AcquireFreeShip(most_wanted(style, view, frees));
     }
     let culls: Vec<Action> = actions
         .iter()
@@ -210,17 +338,19 @@ pub fn heuristic_move(view: &View, actions: &[Action]) -> Action {
         .filter(|a| matches!(a, Action::ScrapAndDraw(..)))
         .collect();
     if !culls.is_empty() {
-        return scrap_to_draw(view, culls);
+        return scrap_to_draw(style, view, culls);
     }
     let copies = cards_of(actions, |a| match a {
         Action::Copy(c) => Some(c),
         _ => None,
     });
-    if let Some(card) = first_min(copies, |&c| (-keep(c, view), c.name())) {
+    if !copies.is_empty() {
+        let eco = economy(style, view);
+        let card = first_min(copies, |&c| (-keep(c, eco), c.name())).expect("a copy");
         return Action::Copy(card);
     }
     // 1. Thin the deck of Vipers and Scouts.
-    if let Some(thin) = thin(view, actions) {
+    if let Some(thin) = thin(style, view, actions) {
         return thin;
     }
     // 2. Play everything.
@@ -249,7 +379,7 @@ pub fn heuristic_move(view: &View, actions: &[Action]) -> Action {
         _ => None,
     });
     if !buys.is_empty() {
-        let card = most_wanted(view, buys);
+        let card = most_wanted(style, view, buys);
         let on_top = Action::AcquireOnTop(card);
         return if actions.contains(&on_top) {
             on_top
@@ -270,7 +400,7 @@ pub fn heuristic_move(view: &View, actions: &[Action]) -> Action {
 }
 
 /// An "or" choice (`HeuristicBot._choose`).
-fn choose(view: &View, options: &[(Card, u8)]) -> Action {
+fn choose(style: Style, view: &View, options: &[(Card, u8)]) -> Action {
     let hand = &view.players[view.observer].hand;
     let mut gains = Vec::new();
     for &(card, option) in options {
@@ -292,13 +422,13 @@ fn choose(view: &View, options: &[(Card, u8)]) -> Action {
             gains.push((card, option));
         }
     }
-    best_gain(view, if gains.is_empty() { options } else { &gains })
+    best_gain(style, view, if gains.is_empty() { options } else { &gains })
 }
 
 /// Between trade, combat and Authority (`HeuristicBot._best_gain`).
-fn best_gain(view: &View, options: &[(Card, u8)]) -> Action {
+fn best_gain(style: Style, view: &View, options: &[(Card, u8)]) -> Action {
     let low = view.players[view.observer].authority <= LOW_AUTHORITY;
-    let economy = own_turn(view) <= ECONOMY_TURNS;
+    let economy = economy(style, view);
     let (card, option) = first_min(options.iter().copied(), |&(card, option)| {
         let effects = card.options()[usize::from(option)];
         let (trade, combat, authority) = (trade(effects), combat(effects), authority(effects));
@@ -316,7 +446,7 @@ fn best_gain(view: &View, options: &[(Card, u8)]) -> Action {
 }
 
 /// Recycling Station's discard (`HeuristicBot._recycle`).
-fn recycle(view: &View, recycles: &[&[Card]]) -> Action {
+fn recycle(style: Style, view: &View, recycles: &[&[Card]]) -> Action {
     let starters: Vec<&[Card]> = recycles
         .iter()
         .copied()
@@ -331,16 +461,17 @@ fn recycle(view: &View, recycles: &[&[Card]]) -> Action {
     } else {
         starters
     };
+    let eco = economy(style, view);
     let cards = first_min(only, |cards| {
         let names: Vec<&str> = cards.iter().map(|c| c.name()).collect();
-        (-(cards.len() as i64), keep_sum(cards, view), names)
+        (-(cards.len() as i64), keep_sum(cards, eco), names)
     })
     .expect("a recycle");
     Action::Recycle(super::rules::Few::new(cards).expect("at most two cards"))
 }
 
 /// Brain World's scrap (`HeuristicBot._scrap_to_draw`).
-fn scrap_to_draw(view: &View, culls: Vec<Action>) -> Action {
+fn scrap_to_draw(style: Style, view: &View, culls: Vec<Action>) -> Action {
     let both = |a: &Action| match a {
         Action::ScrapAndDraw(hand, discard) => {
             let mut cards = hand.as_slice().to_vec();
@@ -352,13 +483,14 @@ fn scrap_to_draw(view: &View, culls: Vec<Action>) -> Action {
     let only = culls
         .into_iter()
         .filter(|a| both(a).0.iter().all(|&c| is_starter(c)));
+    let eco = economy(style, view);
     first_min(only, |a| {
         let (cards, discarded) = both(a);
         let names: Vec<&str> = cards.iter().map(|c| c.name()).collect();
         (
             -(cards.len() as i64),
             -(discarded as i64),
-            keep_sum(&cards, view),
+            keep_sum(&cards, eco),
             names,
         )
     })
@@ -367,27 +499,27 @@ fn scrap_to_draw(view: &View, culls: Vec<Action>) -> Action {
 
 /// Scrap a Viper or Scout, from the discard pile first
 /// (`HeuristicBot._thin`).
-fn thin(view: &View, actions: &[Action]) -> Option<Action> {
+fn thin(style: Style, view: &View, actions: &[Action]) -> Option<Action> {
     let from_discard = cards_of(actions, |a| match a {
         Action::ScrapDiscardCard(c) if is_starter(c) => Some(c),
         _ => None,
     });
     if !from_discard.is_empty() {
-        return least_wanted(from_discard, view).map(Action::ScrapDiscardCard);
+        return least_wanted(from_discard, economy(style, view)).map(Action::ScrapDiscardCard);
     }
     let from_hand = cards_of(actions, |a| match a {
         Action::ScrapHandCard(c) if is_starter(c) => Some(c),
         _ => None,
     });
-    least_wanted(from_hand, view).map(Action::ScrapHandCard)
+    least_wanted(from_hand, economy(style, view)).map(Action::ScrapHandCard)
 }
 
 /// Of `cards`, the one worth most, ties by name
 /// (`HeuristicBot._most_wanted`).
-fn most_wanted(view: &View, cards: Vec<Card>) -> Card {
+fn most_wanted(style: Style, view: &View, cards: Vec<Card>) -> Card {
     let owned = owned(view);
-    let turn = own_turn(view);
-    first_min(cards, |&c| (-worth(c, turn, &owned), c.name())).expect("a card")
+    let valuing = valuing(style, view);
+    first_min(cards, |&c| (-buy_worth(valuing, c, &owned), c.name())).expect("a card")
 }
 
 /// Scrap the Trade Row card the opponent would most want, unless the refill
