@@ -1,6 +1,6 @@
 [project]
 name = "star-realms-bot"
-version = "0.7.0"
+version = "1.0.0"
 description = "A Star Realms bot: search, planning and learned play."
 authors = [
     {name = "Sam Thorold", email = "sam.thorold@gmail.com"},
