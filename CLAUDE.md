@@ -1,10 +1,10 @@
 # minimax-games
 
-Search applied to games, in the broad sense: game-tree search (alpha-beta, ISMCTS), planning, constraint search, and learned values and policies. Parts that need speed are ported to Rust inside this repo, with Python orchestrating. src layout: the package is `src/minimax_games/` (`search/` holds the generic `alphabeta` and the `Node` protocol, `games/` the tic-tac-toe and Wordle implementations), tests are in `tests/`, and the Rust crate behind the extension module `minimax_games._native` is in `rust/`. Distribution name `minimax-games`, Python >= 3.13.
+The Star Realms bot: a player built from game-tree search (alpha-beta, ISMCTS), planning, and learned values and policies. Parts that need speed are ported to Rust inside this repo, with Python orchestrating. src layout: the package is `src/minimax_games/` (`search/` holds the generic `alphabeta`, its `Node` protocol and `ismcts`; `games/star_realms/` the game, its players and instruments), tests are in `tests/`, and the Rust crate behind the extension module `minimax_games._native` is in `rust/`. Distribution name `minimax-games`, Python >= 3.13.
 
-A Star Realms game is planned: its agreed design is in [docs/star-realms.md](docs/star-realms.md). Follow it, and update it in the same PR as any change that departs from it. Its **End state** section is the player the work moves towards and how progress is measured: frame each experiment by the hypothesis it tests, within that hypothesis's reading rule. **Before any Star Realms change**, review the [register](docs/star-realms/register.md)'s due hypotheses as its header says (the Commons' Agentic development Guide, *Due hypotheses*: a review is a decision, not a run, and a row is due when a change could move its reading, not on a timer); a reading rule changes only with a change to the End state. What players believe decides a game is in [docs/star-realms/strategy.md](docs/star-realms/strategy.md), and the terms (position, judgement, champion, reference population, probe) in [CONTEXT.md](CONTEXT.md).
+The bot's agreed design is in [docs/star-realms.md](docs/star-realms.md). Follow it, and update it in the same PR as any change that departs from it. Its **End state** section is the player the work moves towards and how progress is measured: frame each experiment by the hypothesis it tests, within that hypothesis's reading rule. **Before any Star Realms change**, review the [register](docs/star-realms/register.md)'s due hypotheses as its header says (the Commons' Agentic development Guide, *Due hypotheses*: a review is a decision, not a run, and a row is due when a change could move its reading, not on a timer); a reading rule changes only with a change to the End state. What players believe decides a game is in [docs/star-realms/strategy.md](docs/star-realms/strategy.md), and the terms (position, judgement, champion, reference population, probe) in [CONTEXT.md](CONTEXT.md).
 
-The Commons' Emergent systems Guide applies to the games' play and training: Star Realms' player, its instruments and its register. The exact search code (`alphabeta`, tic-tac-toe, Wordle) is ordinary code, as the Guide's Scope says.
+The Commons' Emergent systems Guide applies to the repo: the player's play and training, its instruments and its register. Only the exact search code in `search/` is ordinary code, as the Guide's Scope says.
 
 @~/.claude/commons/guides/emergent-systems.md
 
@@ -23,7 +23,6 @@ The repo follows the Commons' Python Guide, including its Rust extensions sectio
 - PyPy isn't supported: maturin builds a PyPy-tagged wheel, and the Rust engine is the route to speed. Earlier results measured under PyPy stand.
 - **superenums** (Star Realms' `Action` and `Effect` enums) isn't on PyPI: it comes from GitHub, pinned to a tag in `[tool.uv.sources]` in `pyproject.toml`, and `uv.lock` pins the commit. To bump it, change the `tag` there to the new release (e.g. `v0.5.0`) and run `uv lock`, in its own PR. End every `match` over a superenum with `case _: assert_never(x)` so ty proves it exhaustive.
 - `pyrightconfig.json` is gitignored: a local, optional strict pyright config. ty is the checker CI enforces.
-- Wordle reads its vocabulary from `words/words.txt` (or `--vocabulary`), which isn't in the repo.
 
 ## Versioning
 

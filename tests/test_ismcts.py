@@ -5,56 +5,55 @@ from dataclasses import dataclass, replace
 
 import pytest
 
-from minimax_games.games.tic_tac_toe.node import Board, Move, Player
 from minimax_games.search.ismcts import ismcts
 
 
-class TicTacToe:
-    """Tic-tac-toe as a perfect-information ISMCTS game: X is player 0, and
-    a leaf is valued by one uniformly random playout to the end."""
+@dataclass(frozen=True)
+class Pile:
+    """One pile of Nim: `stones` left, and the player to move."""
 
-    def actions(self, state: Board) -> Sequence[Move]:
-        if state.is_terminal():
-            return ()
-        return [
-            (r, c)
-            for r, row in enumerate(state.board)
-            for c, v in enumerate(row)
-            if not v
-        ]
+    stones: int
+    player: int = 0
 
-    def apply(self, state: Board, action: Move) -> Board:
-        return state.move(action)
 
-    def to_move(self, state: Board) -> int:
-        return 0 if state.player == Player.X else 1
+class Nim:
+    """One-pile Nim as a perfect-information ISMCTS game: a move takes 1 to 3
+    stones, whoever takes the last one wins, and a leaf is valued by one
+    uniformly random playout to the end. Leaving a multiple of 4 wins."""
 
-    def is_terminal(self, state: Board) -> bool:
-        return state.is_terminal()
+    def actions(self, state: Pile) -> Sequence[int]:
+        return range(1, min(3, state.stones) + 1)
 
-    def value(self, state: Board, rng: random.Random) -> float:
-        while not state.is_terminal():
+    def apply(self, state: Pile, action: int) -> Pile:
+        return Pile(state.stones - action, 1 - state.player)
+
+    def to_move(self, state: Pile) -> int:
+        return state.player
+
+    def is_terminal(self, state: Pile) -> bool:
+        return state.stones == 0
+
+    def value(self, state: Pile, rng: random.Random) -> float:
+        while not self.is_terminal(state):
             moves = self.actions(state)
-            state = state.move(moves[rng.randrange(len(moves))])
-        score = state.score()
-        return 1.0 if score > 0 else 0.0 if score < 0 else 0.5
+            state = self.apply(state, moves[rng.randrange(len(moves))])
+        return 1.0 if state.player == 1 else 0.0  # player 0 took the last stone
 
 
-def test_it_plays_a_winning_move_in_tic_tac_toe():
-    board = Board.from_string("xx.oo....")
-    found = ismcts(TicTacToe(), lambda: board, 500, random.Random(0))
-    assert found.move == (0, 2)
+def test_it_takes_the_last_stones_when_it_can():
+    found = ismcts(Nim(), lambda: Pile(3), 500, random.Random(0))
+    assert found.move == 3
 
 
-def test_it_blocks_a_threat_in_tic_tac_toe():
-    board = Board.from_string("oo.x.....")  # X to move: O threatens the top row
-    found = ismcts(TicTacToe(), lambda: board, 1000, random.Random(0))
-    assert found.move == (0, 2)
+@pytest.mark.parametrize("stones", [5, 6, 7])
+def test_it_leaves_its_opponent_a_losing_pile(stones: int):
+    found = ismcts(Nim(), lambda: Pile(stones), 1000, random.Random(0))
+    assert (stones - found.move) % 4 == 0
 
 
 def test_it_is_deterministic_for_a_seed_and_spends_every_iteration():
-    board = Board.from_string("x...o....")
-    results = [ismcts(TicTacToe(), lambda: board, 300, random.Random(4)) for _ in "ab"]
+    pile = Pile(9)
+    results = [ismcts(Nim(), lambda: pile, 300, random.Random(4)) for _ in "ab"]
     assert results[0].move == results[1].move
     assert results[0].visits == results[1].visits
     assert sum(results[0].visits.values()) == 300 == results[0].iterations
@@ -62,9 +61,8 @@ def test_it_is_deterministic_for_a_seed_and_spends_every_iteration():
 
 
 def test_it_needs_an_iteration():
-    board = Board.from_string("x...o....")
     with pytest.raises(ValueError, match="at least 1 iteration"):
-        ismcts(TicTacToe(), lambda: board, 0, random.Random(0))
+        ismcts(Nim(), lambda: Pile(9), 0, random.Random(0))
 
 
 @dataclass(frozen=True)
@@ -188,7 +186,6 @@ def test_an_action_is_available_in_every_visit_whose_world_allows_it():
 
 
 def test_with_fewer_iterations_than_moves_it_picks_a_tried_one():
-    board = Board.from_string("x...o....")
-    found = ismcts(TicTacToe(), lambda: board, 3, random.Random(0))
-    assert len(found.visits) == 3
+    found = ismcts(Nim(), lambda: Pile(9), 2, random.Random(0))
+    assert len(found.visits) == 2
     assert found.move in found.visits

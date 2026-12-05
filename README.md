@@ -1,24 +1,6 @@
-Minimax search to play various games.
-
-<details>
-
-<summary>Tic-tac-toe</summary>
-
-```
-uv run python -m minimax_games.games.tic_tac_toe
-```
-
-</details>
-
-<details>
-
-<summary>Wordle</summary>
-
-```
-uv run python -m minimax_games.games.wordle
-```
-
-</details>
+A bot that plays Star Realms: search (alpha-beta, ISMCTS) and learned values
+and policies, with the engine and the hot paths in Rust and Python
+orchestrating. Its design is in [docs/star-realms.md](docs/star-realms.md).
 
 ## Playing the Star Realms champion
 
